@@ -4,7 +4,10 @@ services:
   - type: web
     name: surtaal-api
     runtime: node
-    plan: starter # a free instance sleeps, which pauses scheduled discovery and reminders
+    # Free instances sleep after 15 minutes without requests, which pauses searches and alerts:
+    # have an uptime monitor open /api/health every 10 minutes, or switch to `starter`.
+    plan: free
+    region: singapore # closest to India and to the Supabase database in Tokyo
     buildCommand: npm ci --include=dev && npm run build -w apps/api
     startCommand: npm run start -w apps/api
     healthCheckPath: /api/health
@@ -23,8 +26,13 @@ services:
         value: webhook
       - key: DATABASE_SSL
         value: 'true'
+      # Reading posters without AI needs more memory than a small instance has; Gemini reads them instead.
       - key: OCR_ENABLED
-        value: 'true'
+        value: 'false'
+      - key: DATABASE_POOL_MAX
+        value: '5'
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: TELEGRAM_WEBHOOK_SECRET
         generateValue: true
       - key: DATABASE_URL
@@ -37,8 +45,6 @@ services:
         sync: false
       - key: TELEGRAM_BOT_USERNAME
         sync: false
-      - key: BRAVE_SEARCH_API_KEY
-        sync: false
       - key: SERPAPI_API_KEY
         sync: false
       - key: SERPER_API_KEY
@@ -47,13 +53,4 @@ services:
         sync: false
       - key: EXA_API_KEY
         sync: false
-      - key: YOUTUBE_API_KEY
-        sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
+      # Optional, add in the Render dashboard when needed: BRAVE_SEARCH_API_KEY, YOUTUBE_API_KEY, SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM

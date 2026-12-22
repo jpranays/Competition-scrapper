@@ -20,7 +20,7 @@ DATABASE_URL=... DATABASE_SSL=true SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_P
 
 1. Push the repo to GitHub → Render → **New Blueprint** → select the repo.
 2. Fill in the secret environment variables: `DATABASE_URL`, `APP_URL` (your Vercel URL), and any integration keys.
-3. Use a paid instance (Starter). Free instances sleep, which pauses scheduled discovery and reminders.
+3. The Blueprint uses the free plan, which sleeps after 15 minutes without requests. Point an uptime monitor at `/api/health` every 10 minutes, or change `plan` to `starter`.
 
 Splitting web and worker: set `RUN_WORKER_IN_PROCESS=false` on the web service and add a Background Worker with the same environment and start command `npm run start:worker -w apps/api`. Keep `TELEGRAM_MODE=webhook` so the bot is served by the web service.
 

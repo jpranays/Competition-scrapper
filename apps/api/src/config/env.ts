@@ -22,7 +22,7 @@ const envSchema = z.object({
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(10),
 
   /** Public URL of the web app (used for links in notifications and CORS). */
-  APP_URL: z.url().default('http://localhost:5173'),
+  APP_URL: z.preprocess((v) => (v === '' ? undefined : v), z.url().default('http://localhost:5173')),
   CORS_ORIGINS: optionalString,
   COOKIE_SECURE: bool(false),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
