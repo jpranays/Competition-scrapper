@@ -34,14 +34,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <span className="display text-[24px]">{config?.brandName ?? 'SurTaal'}</span>
         </p>
         <div className="relative z-10 mt-7 max-w-[620px] lg:mt-0">
-          <p className="display text-[38px] sm:text-[52px] lg:text-[76px]">
+          <p className="display text-[38px] sm:text-[52px] lg:text-[clamp(46px,9vh,76px)]">
             Sing.
             <br />
             We’ll find the stage.
           </p>
           <p className="mt-4 max-w-md text-[16px] text-stage-soft lg:mt-6 lg:text-[19px]">Contests and auditions from across India, read off their posters, with a nudge before each one closes.</p>
         </div>
-        <svg viewBox="0 0 640 150" className="mt-8 hidden w-full lg:block" aria-hidden fill="none" strokeLinecap="round">
+        <svg viewBox="0 0 640 150" preserveAspectRatio="none" className="mt-8 hidden max-h-[20vh] w-full lg:block" aria-hidden fill="none" strokeLinecap="round">
           <path d="M-10 96C50 20 110 20 170 96s120 76 180 0 120-76 180 0 120 76 180 0" stroke="#FFC21A" strokeWidth="20" />
           <path d="M-10 134C50 58 110 58 170 134s120 76 180 0 120-76 180 0 120 76 180 0" stroke="#FF6FA3" strokeWidth="6" />
         </svg>
