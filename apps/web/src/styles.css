@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin/wdth.css';
+@import '@fontsource-variable/anek-devanagari/wdth.css';
+
+@theme {
+  --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-ink: #16213e;
+  --color-ink-soft: #2c3a5e;
+  --color-muted: #5b6475;
+  --color-faint: #8a92a3;
+  --color-line: #e2e5eb;
+  --color-line-strong: #cdd2dc;
+  --color-peacock: #0f6e73;
+  --color-peacock-deep: #0a5357;
+  --color-peacock-wash: #e3f1f1;
+  --color-marigold: #f2a900;
+  --color-marigold-wash: #fff4d6;
+  --color-marigold-ink: #7a5200;
+  --color-danger: #b42318;
+  --color-danger-wash: #fdecea;
+  --color-ok: #1f7a4d;
+  --color-ok-wash: #e6f4ec;
+
+  --radius-card: 10px;
+  --radius-control: 8px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    font-feature-settings: 'kern', 'liga';
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-peacock);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-marigold-wash);
+  }
+}
+
+/* Condensed, heavy numerals — the typographic voice of deadlines and counts. */
+.numeral {
+  font-stretch: 75%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.display {
+  font-stretch: 88%;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,57 @@
+# Render Blueprint: one web service running the API + background jobs + Telegram webhook.
+# Database: Supabase (set DATABASE_URL to its session-pooler/direct connection string).
+services:
+  - type: web
+    name: surtaal-api
+    runtime: node
+    plan: starter # a free instance sleeps, which pauses scheduled discovery and reminders
+    buildCommand: npm ci && npm run build -w apps/api
+    startCommand: npm run start -w apps/api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: TRUST_PROXY
+        value: '1'
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: RUN_WORKER_IN_PROCESS
+        value: 'true'
+      - key: TELEGRAM_MODE
+        value: webhook
+      - key: DATABASE_SSL
+        value: 'true'
+      - key: OCR_ENABLED
+        value: 'true'
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
+      - key: SERPAPI_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
