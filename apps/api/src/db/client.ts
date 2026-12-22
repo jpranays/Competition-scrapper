@@ -1,5 +1,6 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { connectionOptions, type DbConfig } from './config';
 import * as schema from './schema';
 
 export type Db = NodePgDatabase<typeof schema>;
@@ -15,15 +16,27 @@ export interface DbHandle {
   close: () => Promise<void>;
 }
 
-export function createDb(url: string, opts: { ssl?: boolean; max?: number } = {}): DbHandle {
+export type ConnectionLostHandler = (err: Error) => void;
+
+const logLostConnection: ConnectionLostHandler = (err) => console.warn(`Database connection lost: ${err.message}`);
+
+export function createDb(config: DbConfig, onConnectionLost: ConnectionLostHandler = logLostConnection): DbHandle {
   const pool = new pg.Pool({
-    connectionString: url,
-    max: opts.max ?? 10,
-    ssl: opts.ssl ? { rejectUnauthorized: false } : undefined,
+    ...connectionOptions(config),
+    max: config.max ?? 10,
     idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 15_000,
+    keepAlive: true,
   });
-  const db = drizzle(pool, { schema, casing: undefined });
-  return { db, pool, close: () => pool.end() };
+  // Connections drop in normal operation (laptop sleep, network change, pooler restart). Without these
+  // listeners Node treats the drop as an uncaught error and exits; with them the pool discards the
+  // dead connection and opens a new one for the next query.
+  pool.on('error', onConnectionLost);
+  pool.on('connect', (client) => {
+    // Covers a connection lost while checked out, between two queries of a transaction. The next query rejects.
+    client.on('error', () => undefined);
+  });
+  return { db: drizzle(pool, { schema }), pool, close: () => pool.end() };
 }
 
 export { schema };

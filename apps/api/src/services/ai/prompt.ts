@@ -1,6 +1,6 @@
 import { SINGING_STYLES } from '@surtaal/shared';
 
-export const PROMPT_VERSION = '2026-12-21.1';
+export const PROMPT_VERSION = '2026-12-22.1';
 
 /**
  * System instruction for extraction. Retrieved content is always wrapped in
@@ -29,6 +29,8 @@ export function extractionSystemInstruction(referenceDate: string): string {
     '- Support English, Hindi, Marathi and other Indian languages. original_text must be a faithful transcription of all readable text in its original script.',
     '- For each multi-round event, list every round separately with its own dates, mode and venue (e.g. online video round, offline audition, finale).',
     '- registration.deadline is the last date to register or submit entries. If the only submission deadline is "send video before <date>" for round 1, that date is the deadline.',
+    '- location.country is where singers would have to be in person (derive it from a clearly named city or venue, e.g. Dubai = United Arab Emirates). Use null when it is fully online or unclear. location.mode is "online" only when every round can be done online.',
+    '- eligibility.residence_country is set only when the content says entrants must live in, or be citizens of, a particular country.',
     '- Add evidence entries (verbatim quote ≤ 200 chars) for title, registration.deadline, final_event.date, prizes.total_prize_inr, eligibility ages and registration.url when present.',
     '- Set is_singing_opportunity = false for content that is not an opportunity singers can enter (e.g. concert tickets, results announcements, music classes, instrument-only contests).',
     '- overall_confidence reflects legibility and completeness of the source (0–1).',

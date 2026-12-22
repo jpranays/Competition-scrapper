@@ -1,5 +1,6 @@
 import { PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
+import { connectionOptions, type DbConfig } from '../db/config';
 
 /** Background job names and payloads. */
 export interface JobPayloads {
@@ -45,12 +46,11 @@ export class PgBossQueue implements JobQueue {
   private started = false;
 
   constructor(
-    connectionString: string,
+    config: DbConfig,
     private readonly logger: Logger,
-    ssl = false,
   ) {
-    this.boss = new PgBoss({ connectionString, ssl: ssl ? { rejectUnauthorized: false } : undefined, schema: 'pgboss', max: 4 });
-    this.boss.on('error', (err: unknown) => this.logger.error({ err }, 'pg-boss error'));
+    this.boss = new PgBoss({ ...connectionOptions(config), schema: 'pgboss', max: 4 });
+    this.boss.on('error', (err: unknown) => this.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'job queue error'));
   }
 
   async start() {

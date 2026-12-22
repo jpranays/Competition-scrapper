@@ -22,6 +22,7 @@
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
     "db:seed:demo": "npm run db:seed -w apps/api -- --demo",
+    "db:check": "npm run db:check -w apps/api",
     "discover": "npm run discover -w apps/api",
     "extract": "npm run extract -w apps/api --"
   },

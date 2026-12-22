@@ -65,10 +65,10 @@ export interface TestEnv {
 }
 
 export async function resetDatabase() {
-  const h = createDb(TEST_DB, { max: 1 });
+  const h = createDb({ url: TEST_DB, max: 1 });
   await h.db.execute(sql`drop schema if exists public cascade; create schema public; drop schema if exists drizzle cascade;`);
   await h.close();
-  await runMigrations(TEST_DB);
+  await runMigrations({ url: TEST_DB });
 }
 
 export async function createTestEnv(opts: { withAi?: boolean; seed?: boolean; envOverrides?: Record<string, string> } = {}): Promise<TestEnv> {

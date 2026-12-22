@@ -5,7 +5,7 @@ services:
     name: surtaal-api
     runtime: node
     plan: starter # a free instance sleeps, which pauses scheduled discovery and reminders
-    buildCommand: npm ci && npm run build -w apps/api
+    buildCommand: npm ci --include=dev && npm run build -w apps/api
     startCommand: npm run start -w apps/api
     healthCheckPath: /api/health
     envVars:
@@ -31,10 +31,6 @@ services:
         sync: false
       - key: APP_URL
         sync: false
-      - key: API_PUBLIC_URL
-        sync: false
-      - key: ADMIN_EMAILS
-        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: TELEGRAM_BOT_TOKEN
@@ -44,6 +40,12 @@ services:
       - key: BRAVE_SEARCH_API_KEY
         sync: false
       - key: SERPAPI_API_KEY
+        sync: false
+      - key: SERPER_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: EXA_API_KEY
         sync: false
       - key: YOUTUBE_API_KEY
         sync: false

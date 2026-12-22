@@ -6,7 +6,9 @@ import { getSettings } from '../settings';
 import { ADAPTERS } from './adapters';
 import { generateDynamicQueries, pickQueries } from './queries';
 import { HostThrottle } from './robots';
-import type { SourceRow } from './types';
+import { searchProvider } from './search-providers';
+import type { DiscoveryCandidate, SourceRow } from './types';
+import { runWebSearch } from './web-search';
 
 const SOURCE_TIMEOUT_MS = 10 * 60_000;
 
@@ -59,60 +61,95 @@ export async function runDiscovery(ctx: AppContext, trigger: 'schedule' | 'manua
   let created = 0;
   const usedQueries = new Set<string>();
 
-  // Sources run sequentially and independently: one failing source never stops the others.
-  for (const source of runnable) {
-    const adapter = ADAPTERS[source.type]!;
+  /** Store what a source found and update its health. */
+  const recordSuccess = async (source: (typeof runnable)[number], found: DiscoveryCandidate[], note = '') => {
+    let fresh = 0;
+    for (const c of found) {
+      const res = await createAnnouncement(ctx, {
+        platform: c.platform,
+        url: c.url,
+        title: c.title,
+        text: c.text,
+        mediaUrl: c.imageUrl ?? null,
+        publishedAt: c.publishedAt ?? null,
+        sourceId: source.id,
+        discoveryJobId: jobId,
+        submittedVia: 'discovery',
+      });
+      if (!res.duplicate) fresh++;
+    }
+    candidates += found.length;
+    created += fresh;
+    push('info', `[${source.key}] ${found.length} candidates, ${fresh} new${note}`);
+    await ctx.db
+      .update(discoverySources)
+      .set({ health: 'healthy', lastRunAt: ctx.now(), lastSuccessAt: ctx.now(), lastError: null, consecutiveFailures: 0, totalCandidates: sql`${discoverySources.totalCandidates} + ${found.length}` })
+      .where(eq(discoverySources.id, source.id));
+  };
+  const recordFailure = async (source: (typeof runnable)[number], message: string) => {
+    errors.push({ source: source.key, message });
+    push('error', `[${source.key}] failed: ${message}`);
+    await ctx.db
+      .update(discoverySources)
+      .set({
+        lastRunAt: ctx.now(),
+        lastError: message.slice(0, 500),
+        consecutiveFailures: sql`${discoverySources.consecutiveFailures} + 1`,
+        health: sql`case when ${discoverySources.consecutiveFailures} + 1 >= 3 then 'failing' else 'degraded' end`,
+      })
+      .where(eq(discoverySources.id, source.id));
+  };
+  const withTimeout = async (task: (signal: AbortSignal) => Promise<void>, onError: (message: string) => Promise<void>) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
-    const started = Date.now();
     try {
-      const found = await adapter.discover!({
-        app: ctx,
-        source: source as SourceRow,
-        queries: adapter.usesQueries ? queries : [],
-        throttle,
-        log: (level, m) => push(level, `[${source.key}] ${m}`),
-        signal: controller.signal,
-      });
-      if (adapter.usesQueries) queries.forEach((q) => usedQueries.add(q.id));
-      let fresh = 0;
-      for (const c of found) {
-        const res = await createAnnouncement(ctx, {
-          platform: c.platform,
-          url: c.url,
-          title: c.title,
-          text: c.text,
-          mediaUrl: c.imageUrl ?? null,
-          publishedAt: c.publishedAt ?? null,
-          sourceId: source.id,
-          discoveryJobId: jobId,
-          submittedVia: 'discovery',
-        });
-        if (!res.duplicate) fresh++;
-      }
-      candidates += found.length;
-      created += fresh;
-      push('info', `[${source.key}] ${found.length} candidates, ${fresh} new, ${Date.now() - started} ms`);
-      await ctx.db
-        .update(discoverySources)
-        .set({ health: 'healthy', lastRunAt: ctx.now(), lastSuccessAt: ctx.now(), lastError: null, consecutiveFailures: 0, totalCandidates: sql`${discoverySources.totalCandidates} + ${found.length}` })
-        .where(eq(discoverySources.id, source.id));
+      await task(controller.signal);
     } catch (err) {
-      const message = controller.signal.aborted ? 'timed out' : err instanceof Error ? err.message : String(err);
-      errors.push({ source: source.key, message });
-      push('error', `[${source.key}] failed: ${message}`);
-      await ctx.db
-        .update(discoverySources)
-        .set({
-          lastRunAt: ctx.now(),
-          lastError: message.slice(0, 500),
-          consecutiveFailures: sql`${discoverySources.consecutiveFailures} + 1`,
-          health: sql`case when ${discoverySources.consecutiveFailures} + 1 >= 3 then 'failing' else 'degraded' end`,
-        })
-        .where(eq(discoverySources.id, source.id));
+      await onError(controller.signal.aborted ? 'timed out' : err instanceof Error ? err.message : String(err));
     } finally {
       clearTimeout(timer);
     }
+  };
+
+  // Web search providers share one list of queries: each query runs on one provider.
+  const searchSources = runnable.filter((s) => searchProvider(s.type));
+  if (searchSources.length) {
+    await withTimeout(
+      async (signal) => {
+        const { outcomes, ranQueryIds } = await runWebSearch({ app: ctx, sources: searchSources as SourceRow[], queries, throttle, log: push, signal });
+        ranQueryIds.forEach((id) => usedQueries.add(id));
+        for (const o of outcomes) {
+          const source = searchSources.find((s) => s.id === o.source.id)!;
+          if (o.searches || o.found.length) await recordSuccess(source, o.found, `, ${o.searches} searches`);
+          if (o.error) await recordFailure(source, o.error);
+        }
+      },
+      async (message) => {
+        errors.push({ source: 'web-search', message });
+        push('error', `[web-search] failed: ${message}`);
+      },
+    );
+  }
+
+  // Other sources run sequentially and independently: one failing source never stops the others.
+  for (const source of runnable) {
+    if (searchProvider(source.type)) continue;
+    const adapter = ADAPTERS[source.type]!;
+    await withTimeout(
+      async (signal) => {
+        const found = await adapter.discover!({
+          app: ctx,
+          source: source as SourceRow,
+          queries: adapter.usesQueries ? queries : [],
+          throttle,
+          log: (level, m) => push(level, `[${source.key}] ${m}`),
+          signal,
+        });
+        if (adapter.usesQueries && !searchSources.length) queries.forEach((q) => usedQueries.add(q.id));
+        await recordSuccess(source, found);
+      },
+      (message) => recordFailure(source, message),
+    );
   }
 
   if (usedQueries.size) await ctx.db.update(searchKeywords).set({ lastRunAt: ctx.now() }).where(inArray(searchKeywords.id, [...usedQueries]));

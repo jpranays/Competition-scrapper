@@ -1,8 +1,10 @@
+import type { Logger } from 'pino';
 import { Bot, InlineKeyboard, type Context } from 'grammy';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import { formatInrCompact, formatIsoDate, PARTICIPATION_STATUS_LABELS, SINGING_STYLE_LABELS } from '@surtaal/shared';
 import type { AppContext } from '../context';
 import { discoverySources, userPreferences, users } from '../db/schema';
+import { appLink, publicUrl } from '../lib/links';
 import { listOpportunities } from '../services/competitions/read';
 import { channelIds } from '../services/discovery/adapters';
 import { createAnnouncement, platformForUrl } from '../services/ingest/pipeline';
@@ -100,7 +102,9 @@ export function createBot(app: AppContext, token: string, botInfo?: ConstructorP
         o.match ? `${o.match.score}% match` : null,
         o.tracking && o.tracking.status !== 'none' ? PARTICIPATION_STATUS_LABELS[o.tracking.status] : null,
       ].filter(Boolean);
-      return `${i + 1}. <a href="${app.env.APP_URL}/opportunities/${o.id}">${escapeHtml(o.title)}</a>\n   ${escapeHtml(meta.join(' · '))}`;
+      const link = (url: string | null, label: string) => (url ? `<a href="${escapeHtml(url)}">${label}</a>` : null);
+      const links = [link(publicUrl(o.primarySourceUrl), '🔗 Original post'), link(appLink(app.env.APP_URL, `/opportunities/${o.id}`), '🔎 Details')].filter(Boolean);
+      return [`${i + 1}. <b>${escapeHtml(o.title)}</b>`, escapeHtml(meta.join(' · ')), links.join('  ')].filter(Boolean).join('\n');
     });
     await c.reply(`<b>${title}</b>\n\n${lines.join('\n\n')}`, { parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
   };
@@ -119,9 +123,10 @@ export function createBot(app: AppContext, token: string, botInfo?: ConstructorP
       `<b>Fees:</b> ${p?.feePreference === 'free_only' ? 'Free only' : 'Any'}`,
       p?.minPrizeInr ? `<b>Min prize:</b> ${formatInrCompact(p.minPrizeInr)}` : null,
     ].filter(Boolean);
-    await c.reply(`${lines.join('\n')}\n\nChange these in the web app:`, {
+    const settings = appLink(app.env.APP_URL, '/settings');
+    await c.reply(`${lines.join('\n')}\n\nChange these in the web app, under Settings.`, {
       parse_mode: 'HTML',
-      reply_markup: new InlineKeyboard().url('⚙️ Open settings', `${app.env.APP_URL}/settings`),
+      ...(settings ? { reply_markup: new InlineKeyboard().url('⚙️ Open settings', settings) } : {}),
     });
   });
 
@@ -218,3 +223,19 @@ export const BOT_COMMANDS = [
   { command: 'submit', description: 'How to submit an opportunity' },
   { command: 'help', description: 'Help' },
 ];
+
+/**
+ * Start long polling in the background. A failure here (for example a second copy of the app using the
+ * same bot token) must not take down the website, so it is logged and retried.
+ */
+export function startPolling(bot: Bot, logger: Logger, retryMs = 30_000): void {
+  bot
+    .start({
+      allowed_updates: ['message', 'callback_query', 'channel_post'],
+      onStart: (me) => logger.info(`telegram bot @${me.username} polling`),
+    })
+    .catch((err: unknown) => {
+      logger.error({ err: err instanceof Error ? err.message : String(err) }, `telegram polling stopped; retrying in ${retryMs / 1000}s`);
+      setTimeout(() => startPolling(bot, logger, retryMs), retryMs).unref();
+    });
+}

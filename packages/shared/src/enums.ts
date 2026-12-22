@@ -111,6 +111,9 @@ export type SourcePlatform = (typeof SOURCE_PLATFORMS)[number];
 export const DISCOVERY_SOURCE_TYPES = [
   'brave_search',
   'serpapi',
+  'serper',
+  'tavily',
+  'exa',
   'website',
   'rss',
   'youtube',

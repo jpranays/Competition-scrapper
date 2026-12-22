@@ -40,6 +40,14 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Change sign-in details. The current password is always required. */
+export const accountSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password').max(200),
+  email: registerSchema.shape.email,
+  newPassword: registerSchema.shape.password.nullable(),
+});
+export type AccountInput = z.infer<typeof accountSchema>;
+
 export const profileSchema = z.object({
   displayName: z.string().trim().min(1).max(80),
   birthDate: isoDate.nullable(),

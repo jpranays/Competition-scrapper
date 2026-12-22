@@ -42,6 +42,23 @@ describe('authentication', () => {
     expect((await a.get('/api/me')).status).toBe(401);
   });
 
+  it('changes email and password, and signs out other devices', async () => {
+    const a = await signUp(t.app, 'old@example.com');
+    const other = agent(t.app);
+    await other.post('/api/auth/login').send({ email: 'old@example.com', password: 'a-strong-password' });
+    const change = (body: object) => a.put('/api/auth/account').send({ currentPassword: 'a-strong-password', email: 'old@example.com', newPassword: null, ...body });
+    expect((await change({ currentPassword: 'wrong' })).status).toBe(400);
+    expect((await change({ newPassword: 'short' })).status).toBe(400);
+    expect((await change({ email: 'asha@example.com' })).status).toBe(409);
+    expect((await change({ email: 'Mine@Example.com', newPassword: 'another-strong-one' })).status).toBe(204);
+    expect((await a.get('/api/me')).body.profile.email).toBe('mine@example.com');
+    expect((await other.get('/api/me')).status).toBe(401);
+    const again = agent(t.app);
+    expect((await again.post('/api/auth/login').send({ email: 'mine@example.com', password: 'a-strong-password' })).status).toBe(401);
+    expect((await again.post('/api/auth/login').send({ email: 'mine@example.com', password: 'another-strong-one' })).status).toBe(200);
+    expect((await request(t.app).put('/api/auth/account').set('Origin', 'http://localhost:5173').send({})).status).toBe(401);
+  });
+
   it('requires authentication for user APIs and admin role for admin APIs', async () => {
     expect((await request(t.app).get('/api/opportunities')).status).toBe(401);
     const user = await signUp(t.app, 'plain@example.com');

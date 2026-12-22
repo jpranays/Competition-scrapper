@@ -4,7 +4,7 @@ export interface PublicConfig {
   brandName: string;
   brandTagline: string;
   telegramBotUsername: string | null;
-  integrations: { gemini: boolean; ocr: boolean; telegram: boolean; email: boolean; braveSearch: boolean; serpApi: boolean; youtube: boolean };
+  integrations: { gemini: boolean; ocr: boolean; telegram: boolean; email: boolean; braveSearch: boolean; serpApi: boolean; serper: boolean; tavily: boolean; exa: boolean; youtube: boolean };
 }
 
 export interface ProfileBundle {

@@ -31,6 +31,9 @@ const INTEGRATIONS: [string, string, string][] = [
   ['email', 'Email (SMTP)', 'SMTP_HOST + EMAIL_FROM'],
   ['braveSearch', 'Brave web search', 'BRAVE_SEARCH_API_KEY'],
   ['serpApi', 'Google results via SerpApi', 'SERPAPI_API_KEY'],
+  ['serper', 'Google results via Serper', 'SERPER_API_KEY'],
+  ['tavily', 'Tavily web search', 'TAVILY_API_KEY'],
+  ['exa', 'Exa search by meaning', 'EXA_API_KEY'],
   ['youtube', 'YouTube Data API', 'YOUTUBE_API_KEY'],
 ];
 

@@ -4,6 +4,7 @@ import {
   boolean,
   customType,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -343,6 +344,23 @@ export const searchKeywords = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('search_keywords_query_uq').on(sql`lower(${t.query})`), index('search_keywords_last_run_idx').on(t.lastRunAt)],
+);
+
+/** One row per web search made: drives free-allowance budgets, provider rotation and provider scoring. */
+export const searchUsage = pgTable(
+  'search_usage',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: text('provider').$type<DiscoverySourceType>().notNull(),
+    keywordId: uuid('keyword_id').references(() => searchKeywords.id, { onDelete: 'set null' }),
+    ok: boolean('ok').notNull(),
+    /** In the provider's own unit: searches, credits or US dollars. */
+    cost: doublePrecision('cost').notNull().default(0),
+    results: integer('results').notNull().default(0),
+    relevant: integer('relevant').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('search_usage_provider_idx').on(t.provider, t.createdAt), index('search_usage_keyword_idx').on(t.keywordId, t.createdAt)],
 );
 
 export const discoveryJobs = pgTable(

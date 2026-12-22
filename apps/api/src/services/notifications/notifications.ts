@@ -12,7 +12,9 @@ import {
   userMatches,
   users,
 } from '../../db/schema';
+import { appLink } from '../../lib/links';
 import { loadAsset } from '../assets';
+import { primarySourceSql } from '../competitions/read';
 import type { OutgoingMessage } from './channels';
 
 const INACTIVE = ['rejected', 'merged', 'expired', 'under_review'] as const;
@@ -31,6 +33,7 @@ interface CompetitionSummary {
   finaleDate: string | null;
   prize: number | null;
   registrationUrl: string | null;
+  sourceUrl: string | null;
   posterAssetId: string | null;
   status: string;
 }
@@ -50,12 +53,15 @@ async function loadSummary(ctx: AppContext, competitionId: string): Promise<Comp
       registrationUrl: competitionRegistrations.url,
       posterAssetId: competitions.posterAssetId,
       status: competitions.status,
+      source: primarySourceSql,
     })
     .from(competitions)
     .leftJoin(organizers, eq(organizers.id, competitions.organizerId))
     .leftJoin(competitionRegistrations, eq(competitionRegistrations.competitionId, competitions.id))
     .where(eq(competitions.id, competitionId));
-  return row ? { ...row, deadline: row.deadline ?? null, registrationUrl: row.registrationUrl ?? null } : null;
+  if (!row) return null;
+  const { source, ...rest } = row;
+  return { ...rest, deadline: row.deadline ?? null, registrationUrl: row.registrationUrl ?? null, sourceUrl: source?.url ?? null };
 }
 
 export function describeCompetition(c: CompetitionSummary, today: string): string {
@@ -409,8 +415,9 @@ export async function dispatchDueNotifications(ctx: AppContext, limit = 50): Pro
     const msg: OutgoingMessage = {
       title: n.title,
       body: n.body,
-      appUrl: c ? `${ctx.env.APP_URL}/opportunities/${c.id}` : null,
+      appUrl: c ? appLink(ctx.env.APP_URL, `/opportunities/${c.id}`) : null,
       registrationUrl: c?.registrationUrl ?? null,
+      sourceUrl: c?.sourceUrl ?? null,
       competitionId: c?.id ?? null,
       poster: poster ? { data: poster.data, mimeType: poster.mimeType } : null,
     };

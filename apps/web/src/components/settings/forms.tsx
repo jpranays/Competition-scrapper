@@ -192,6 +192,37 @@ export function NotificationsForm({ data }: { data: ProfileBundle }) {
   );
 }
 
+export function AccountForm({ data }: { data: ProfileBundle }) {
+  const qc = useQueryClient();
+  const [email, setEmail] = useState(data.profile.email);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const save = useMutation({
+    mutationFn: () => api.put('/auth/account', { currentPassword: current, email, newPassword: next || null }),
+    onSuccess: () => {
+      setCurrent('');
+      setNext('');
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.session });
+      toast.success('Sign-in details saved');
+    },
+  });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <Card>
+        <p className="text-[15px] text-muted">Saving signs you out on your other devices.</p>
+        <Field label="Email">{(id) => <Input id={id} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+        <Field label="New password" hint="At least 10 characters. Leave empty to keep your current one.">
+          {(id, d) => <Input id={id} type="password" aria-describedby={d} minLength={10} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
+        </Field>
+        <Field label="Current password">{(id) => <Input id={id} type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>
+        {save.error ? <p role="alert" className="text-sm text-danger">{save.error.message}</p> : null}
+        <Button type="submit" loading={save.isPending} className="self-start">Save sign-in details</Button>
+      </Card>
+    </form>
+  );
+}
+
 export function TelegramPanel({ data }: { data: ProfileBundle }) {
   const qc = useQueryClient();
   const link = useMutation({ mutationFn: () => api.post<{ code: string; url: string | null }>('/me/telegram/link') });

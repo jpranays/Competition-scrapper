@@ -82,7 +82,7 @@ describe('finalizeExtraction (AI output grounding)', () => {
     title: 'GenZ Sampurna Vande Mataram',
     organizer: null,
     styles: ['patriotic', 'not-a-style'],
-    location: { city: 'pune', state: null, venue: null, mode: 'hybrid' },
+    location: { city: 'pune', state: null, country: null, venue: null, mode: 'hybrid' },
     eligibility: { min_age: null, max_age: null, participation_types: [] },
     registration: {
       deadline: '25 December 2026',

@@ -35,7 +35,18 @@ Any SMTP provider works (Resend, Brevo, Amazon SES, Zoho, or a Gmail app passwor
 ## Web search
 
 - **Brave Search API** (`BRAVE_SEARCH_API_KEY`): https://api-dashboard.search.brave.com. Searches are restricted to India and the past month.
-- **SerpApi** (`SERPAPI_API_KEY`): https://serpapi.com. Returns Google results (gl=in, past month).
+- **SerpApi** (`SERPAPI_API_KEY`): https://serpapi.com. Google results (India, past month). Budget: 250 searches a month.
+- **Serper** (`SERPER_API_KEY`): https://serper.dev. Google results (India, past month). Budget: 2,500 searches once, spread over 150 days.
+- **Tavily** (`TAVILY_API_KEY`): https://app.tavily.com. General web search (India, past month). Budget: 1,000 basic searches a month.
+- **Exa** (`EXA_API_KEY`): https://dashboard.exa.ai. Search by meaning (past 60 days). Budget: $10 of credit a month.
+
+Each search query runs on **one** provider (`services/discovery/web-search.ts`):
+- Local and Indian-language queries prefer Google (Serper, SerpApi); broad English queries prefer Tavily and Exa.
+- Providers that recently returned more relevant results are preferred, and a query moves to a different provider next time.
+- Each allowance is spread evenly over the days left, keeping 5% unspent. Usage is recorded in `search_usage` and shown in the admin Sources page. Searches made outside the app are not counted.
+- If a provider fails or its allowance is used up, the next one takes over. Queries nobody has allowance for run first next time.
+- Automatically found contests that need singers to attend outside India, or that only accept residents of another country, are skipped (`services/discovery/region.ts`). Online contests open to everyone are kept, and so is anything a user submits.
+- Budgets are set in `services/discovery/search-providers.ts`; change them there if you move to a paid plan.
 - Google's Custom Search JSON API is closed to new customers and will be discontinued on 1 Jan 2027, so it is deliberately not used.
 
 Keywords are managed in Admin → Sources & keywords (English, Hindi, Marathi, Tamil, Telugu, Kannada and Bengali are seeded). Each run uses the least recently used `maxQueriesPerRun` keywords (Admin → Settings) to control API cost.

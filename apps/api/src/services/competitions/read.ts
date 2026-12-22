@@ -45,7 +45,8 @@ function matchLabel(score: number): MatchResult['label'] {
 }
 
 const stylesSql = sql<SingingStyle[]>`coalesce((select array_agg(${competitionCategories.categorySlug} order by ${competitionCategories.categorySlug}) from ${competitionCategories} where ${competitionCategories.competitionId} = ${competitions.id}), '{}')`;
-const primarySourceSql = sql<{ url: string | null; platform: SourcePlatform } | null>`(select json_build_object('url', ${sourceAnnouncements.url}, 'platform', ${sourceAnnouncements.platform}) from ${competitionSources} join ${sourceAnnouncements} on ${sourceAnnouncements.id} = ${competitionSources.announcementId} where ${competitionSources.competitionId} = ${competitions.id} order by ${competitionSources.isPrimary} desc, (${sourceAnnouncements.url} is null), ${competitionSources.linkedAt} limit 1)`;
+/** The main source, preferring one with a link: a typed-in poster has none. */
+export const primarySourceSql = sql<{ url: string | null; platform: SourcePlatform } | null>`(select json_build_object('url', ${sourceAnnouncements.url}, 'platform', ${sourceAnnouncements.platform}) from ${competitionSources} join ${sourceAnnouncements} on ${sourceAnnouncements.id} = ${competitionSources.announcementId} where ${competitionSources.competitionId} = ${competitions.id} order by (${sourceAnnouncements.url} is null), ${competitionSources.isPrimary} desc, ${competitionSources.linkedAt} limit 1)`;
 
 function cardColumns(_userId: string) {
   return {

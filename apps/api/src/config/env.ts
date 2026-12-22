@@ -54,6 +54,9 @@ const envSchema = z.object({
 
   BRAVE_SEARCH_API_KEY: optionalString,
   SERPAPI_API_KEY: optionalString,
+  SERPER_API_KEY: optionalString,
+  TAVILY_API_KEY: optionalString,
+  EXA_API_KEY: optionalString,
   YOUTUBE_API_KEY: optionalString,
 
   DISCOVERY_USER_AGENT: z.string().default('SurTaalBot/0.1 (+https://github.com/jpranays/surtaal; singing-opportunity discovery)'),
@@ -73,6 +76,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
   const env = parsed.data;
+  // Render sets this automatically, so the Telegram webhook needs no manual address.
+  env.API_PUBLIC_URL ??= source.RENDER_EXTERNAL_URL || undefined;
   if (env.NODE_ENV === 'production' && env.ALLOW_PRIVATE_FETCH) {
     throw new Error('ALLOW_PRIVATE_FETCH must not be enabled in production');
   }
@@ -88,6 +93,9 @@ export function integrationStatus(env: Env) {
     email: Boolean(env.SMTP_HOST && env.EMAIL_FROM),
     braveSearch: Boolean(env.BRAVE_SEARCH_API_KEY),
     serpApi: Boolean(env.SERPAPI_API_KEY),
+    serper: Boolean(env.SERPER_API_KEY),
+    tavily: Boolean(env.TAVILY_API_KEY),
+    exa: Boolean(env.EXA_API_KEY),
     youtube: Boolean(env.YOUTUBE_API_KEY),
   };
 }

@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import type { NotificationPreferencesInput, PreferencesInput, ProfileInput, RegisterInput } from '@surtaal/shared';
+import type { AccountInput, NotificationPreferencesInput, PreferencesInput, ProfileInput, RegisterInput } from '@surtaal/shared';
 import type { AppContext } from '../context';
 import { notificationPreferences, userPreferences, userProfiles, users } from '../db/schema';
-import { hashPassword } from './auth/password';
+import { hashPassword, verifyPassword } from './auth/password';
+import { destroyUserSessions } from './auth/sessions';
 import { recomputeMatches } from './match-store';
 
 export class ConflictError extends Error {}
@@ -25,6 +26,25 @@ export async function registerUser(ctx: AppContext, input: RegisterInput) {
   });
   await recomputeMatches(ctx.db, ctx.today(), { userId: user.id });
   return user;
+}
+
+export class WrongPasswordError extends Error {}
+
+/** Change email and/or password. Signs the user out everywhere; the caller starts a new session. */
+export async function updateAccount(ctx: AppContext, userId: string, input: AccountInput) {
+  const user = await ctx.db.query.users.findFirst({ where: eq(users.id, userId) });
+  if (!user || !(await verifyPassword(input.currentPassword, user.passwordHash))) throw new WrongPasswordError('Your current password is incorrect');
+  if (input.email !== user.email) {
+    const taken = await ctx.db.query.users.findFirst({ where: eq(users.email, input.email), columns: { id: true } });
+    if (taken) throw new ConflictError('An account with this email already exists');
+  }
+  const [updated] = await ctx.db
+    .update(users)
+    .set({ email: input.email, ...(input.newPassword ? { passwordHash: await hashPassword(input.newPassword) } : {}) })
+    .where(eq(users.id, userId))
+    .returning();
+  await destroyUserSessions(ctx.db, userId);
+  return updated!;
 }
 
 export async function getProfileBundle(ctx: AppContext, userId: string) {

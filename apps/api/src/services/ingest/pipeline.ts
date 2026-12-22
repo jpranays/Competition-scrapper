@@ -13,12 +13,14 @@ import {
   sourceAnnouncements,
 } from '../../db/schema';
 import { parseHtml } from '../../lib/html';
+import { appLink } from '../../lib/links';
 import { normalizeUrl } from '../../lib/normalize';
 import { decodeQrCodes, qrLinks } from '../../lib/qr';
 import { FetchFailedError, safeFetch, UnsafeUrlError } from '../../lib/safe-fetch';
 import { loadAsset, storeMedia, UnsupportedMediaError } from '../assets';
 import { decideDuplicate, type DedupeRecord } from '../dedupe';
 import { singingRelevance } from '../extraction/heuristic';
+import { outsideIndia } from '../discovery/region';
 import { recomputeMatches } from '../match-store';
 import { queueNewMatchNotifications, queueUpdateNotifications } from '../notifications/notifications';
 import { getSettings } from '../settings';
@@ -317,6 +319,8 @@ export async function processAnnouncement(ctx: AppContext, announcementId: strin
     if (!ex.is_singing_opportunity) {
       return finish({ status: 'not_relevant', message: ex.relevance_reason || 'Not a singing competition or audition' });
     }
+    const abroad = fromDiscovery ? outsideIndia(ex) : null;
+    if (abroad) return finish({ status: 'not_relevant', message: abroad });
     // Require at least one actionable fact (a date, a contact or a link) before creating a record.
     const actionable =
       ex.registration.deadline || ex.final_event.date || ex.rounds.some((r) => r.start_date || r.end_date) || ex.registration.phones.length || ex.registration.emails.length || ex.registration.url;
@@ -464,7 +468,8 @@ async function replyToSubmitter(ctx: AppContext, chatId: string | null, result: 
         c?.city ? `City: ${escapeHtml(c.city)}` : null,
       ].filter(Boolean);
       const { InlineKeyboard } = await import('grammy');
-      const kb = new InlineKeyboard().url('🔎 Open', `${ctx.env.APP_URL}/opportunities/${result.competitionId}`).text('⭐ Save', `save:${result.competitionId}`);
+      const open = appLink(ctx.env.APP_URL, `/opportunities/${result.competitionId}`);
+      const kb = (open ? new InlineKeyboard().url('🔎 Open', open) : new InlineKeyboard()).text('⭐ Save', `save:${result.competitionId}`);
       await ctx.telegram.sendText(chatId, lines.join('\n'), kb);
     } else {
       const icon = result.status === 'not_relevant' ? 'ℹ️' : '⚠️';

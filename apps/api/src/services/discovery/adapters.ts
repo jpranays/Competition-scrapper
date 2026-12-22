@@ -2,10 +2,11 @@ import Parser from 'rss-parser';
 import { z } from 'zod';
 import { parseHtml } from '../../lib/html';
 import { safeFetch } from '../../lib/safe-fetch';
-import { singingRelevance } from '../extraction/heuristic';
-import { platformForUrl } from '../ingest/pipeline';
 import { isAllowedByRobots } from './robots';
+import { isRelevantText, SEARCH_PROVIDERS } from './search-providers';
 import type { DiscoveryAdapter, DiscoveryCandidate, DiscoveryRunContext } from './types';
+
+const looksRelevant = isRelevantText;
 
 async function getJson(ctx: DiscoveryRunContext, url: string, headers: Record<string, string> = {}): Promise<unknown> {
   await ctx.throttle.wait(url);
@@ -13,77 +14,15 @@ async function getJson(ctx: DiscoveryRunContext, url: string, headers: Record<st
   return JSON.parse(res.body.toString('utf8'));
 }
 
-const looksRelevant = (...parts: (string | null | undefined)[]) => singingRelevance(parts.filter(Boolean).join('\n')) >= 0.35;
+/* Web search ----------------------------------------------------------------------- */
 
-/* Brave Search API (web index) -------------------------------------------------- */
-
-const braveResponse = z.object({
-  web: z
-    .object({
-      results: z.array(z.object({ title: z.string().optional(), url: z.string(), description: z.string().optional(), page_age: z.string().optional(), thumbnail: z.object({ src: z.string().optional() }).optional() })).default([]),
-    })
-    .optional(),
-});
-
-export const braveSearchAdapter: DiscoveryAdapter = {
-  type: 'brave_search',
+/** Search providers only report their status here; `web-search.ts` decides which one runs each query. */
+const searchAdapter = (p: (typeof SEARCH_PROVIDERS)[number]): DiscoveryAdapter => ({
+  type: p.type,
   mode: 'pull',
   usesQueries: true,
-  checkConfig: (app) => (app.env.BRAVE_SEARCH_API_KEY ? { ok: true } : { ok: false, reason: 'Set BRAVE_SEARCH_API_KEY (api-dashboard.search.brave.com)' }),
-  async discover(ctx) {
-    const out: DiscoveryCandidate[] = [];
-    const freshness = typeof ctx.source.config.freshness === 'string' ? ctx.source.config.freshness : 'pm';
-    for (const q of ctx.queries) {
-      if (ctx.signal.aborted) break;
-      const url = `https://api.search.brave.com/res/v1/web/search?${new URLSearchParams({ q: q.query, country: 'IN', count: '20', freshness, safesearch: 'strict' })}`;
-      try {
-        const data = braveResponse.parse(await getJson(ctx, url, { 'X-Subscription-Token': ctx.app.env.BRAVE_SEARCH_API_KEY!, Accept: 'application/json' }));
-        const results = data.web?.results ?? [];
-        ctx.log('info', `brave "${q.query}": ${results.length} results`);
-        for (const r of results) {
-          if (!looksRelevant(r.title, r.description)) continue;
-          out.push({ url: r.url, title: r.title ?? null, text: r.description ?? null, platform: platformForUrl(r.url) === 'website' ? 'web_search' : (platformForUrl(r.url) ?? 'web_search'), imageUrl: r.thumbnail?.src ?? null });
-        }
-      } catch (err) {
-        ctx.log('warn', `brave "${q.query}" failed: ${(err as Error).message}`);
-        if (/HTTP (401|403|429)/.test((err as Error).message)) throw err;
-      }
-    }
-    return out;
-  },
-};
-
-/* SerpApi (Google results) ------------------------------------------------------- */
-
-const serpResponse = z.object({
-  organic_results: z.array(z.object({ title: z.string().optional(), link: z.string(), snippet: z.string().optional(), thumbnail: z.string().optional() })).default([]),
+  checkConfig: (app) => (app.env[p.envKey] ? { ok: true } : { ok: false, reason: `Set ${p.envKey} (${p.signup})` }),
 });
-
-export const serpApiAdapter: DiscoveryAdapter = {
-  type: 'serpapi',
-  mode: 'pull',
-  usesQueries: true,
-  checkConfig: (app) => (app.env.SERPAPI_API_KEY ? { ok: true } : { ok: false, reason: 'Set SERPAPI_API_KEY (serpapi.com)' }),
-  async discover(ctx) {
-    const out: DiscoveryCandidate[] = [];
-    for (const q of ctx.queries) {
-      if (ctx.signal.aborted) break;
-      const url = `https://serpapi.com/search.json?${new URLSearchParams({ engine: 'google', q: q.query, gl: 'in', hl: q.language === 'en' ? 'en' : q.language, tbs: 'qdr:m', num: '20', api_key: ctx.app.env.SERPAPI_API_KEY! })}`;
-      try {
-        const data = serpResponse.parse(await getJson(ctx, url));
-        ctx.log('info', `serpapi "${q.query}": ${data.organic_results.length} results`);
-        for (const r of data.organic_results) {
-          if (!looksRelevant(r.title, r.snippet)) continue;
-          out.push({ url: r.link, title: r.title ?? null, text: r.snippet ?? null, platform: platformForUrl(r.link) === 'website' ? 'web_search' : (platformForUrl(r.link) ?? 'web_search'), imageUrl: r.thumbnail ?? null });
-        }
-      } catch (err) {
-        ctx.log('warn', `serpapi "${q.query}" failed: ${(err as Error).message}`);
-        if (/HTTP (401|403|429)/.test((err as Error).message)) throw err;
-      }
-    }
-    return out;
-  },
-};
 
 /* YouTube Data API v3 ------------------------------------------------------------ */
 
@@ -246,8 +185,7 @@ export const manualAdapter = (type: 'manual_submission' | 'instagram_submission'
 
 export const ADAPTERS: Record<string, DiscoveryAdapter> = Object.fromEntries(
   [
-    braveSearchAdapter,
-    serpApiAdapter,
+    ...SEARCH_PROVIDERS.map(searchAdapter),
     youtubeAdapter,
     rssAdapter,
     websiteAdapter,

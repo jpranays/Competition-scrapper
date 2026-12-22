@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { loadEnv } from '../config/env';
+import { isScript, runDbScript } from './cli';
 import { createDb } from './client';
+import { dbConfig, type DbConfig } from './config';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Works from src/db (tsx) and from dist/ (bundled build copies drizzle/ next to it). */
@@ -12,8 +13,9 @@ export const MIGRATIONS_DIR =
     fs.existsSync(path.join(p, 'meta', '_journal.json')),
   ) ?? path.resolve(here, '../../drizzle');
 
-export async function runMigrations(databaseUrl: string, ssl = false, folder = MIGRATIONS_DIR) {
-  const handle = createDb(databaseUrl, { ssl, max: 1 });
+/** Apply pending migrations over a short-lived connection. */
+export async function runMigrations(config: DbConfig, folder = MIGRATIONS_DIR) {
+  const handle = createDb({ ...config, max: 1 });
   try {
     await migrate(handle.db, { migrationsFolder: folder });
   } finally {
@@ -21,14 +23,9 @@ export async function runMigrations(databaseUrl: string, ssl = false, folder = M
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const env = loadEnv();
-  runMigrations(env.DATABASE_URL, env.DATABASE_SSL)
-    .then(() => {
-      console.log('✓ migrations applied');
-    })
-    .catch((err) => {
-      console.error(err);
-      process.exit(1);
-    });
+if (isScript('migrate')) {
+  await runDbScript(async (_handle, env) => {
+    await runMigrations(dbConfig(env));
+    console.log('✓ migrations applied');
+  });
 }

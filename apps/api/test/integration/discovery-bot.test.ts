@@ -140,6 +140,18 @@ describe('telegram bot', () => {
   it('answers /saved and /latest for linked users', async () => {
     await send({ message: { ...msgBase('/saved'), entities: [{ type: 'bot_command', offset: 0, length: 6 }] } });
     expect(String(outgoing.at(-1)!.payload.text)).toMatch(/Saved opportunities/);
+    expect(String(outgoing.at(-1)!.payload.text)).not.toContain('localhost');
+
+    await t.ctx.db.update(sourceAnnouncements).set({ url: 'https://www.instagram.com/p/poster1/' }).where(eq(sourceAnnouncements.replyChatId, '777'));
+    t.ctx.env.APP_URL = 'https://surtaal.example.com';
+    try {
+      await send({ message: { ...msgBase('/saved'), entities: [{ type: 'bot_command', offset: 0, length: 6 }] } });
+      const text = String(outgoing.at(-1)!.payload.text);
+      expect(text).toContain('<a href="https://www.instagram.com/p/poster1/">🔗 Original post</a>');
+      expect(text).toContain('<a href="https://surtaal.example.com/opportunities/');
+    } finally {
+      t.ctx.env.APP_URL = 'http://localhost:5173';
+    }
     await send({ message: { ...msgBase('/help'), entities: [{ type: 'bot_command', offset: 0, length: 5 }] } });
     expect(String(outgoing.at(-1)!.payload.text)).toMatch(/\/deadlines/);
   });

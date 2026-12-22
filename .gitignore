@@ -10,3 +10,8 @@ playwright-report/
 .DS_Store
 *.traineddata
 .vite/
+
+# Local tool output and settings files that contain secrets
+Claude outputs/
+*-env.txt
+.github/modernize/

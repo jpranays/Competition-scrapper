@@ -1,6 +1,7 @@
 import type { Logger } from 'pino';
 import { integrationStatus, type Env } from './config/env';
 import { createDb, type Db, type DbHandle } from './db/client';
+import { dbConfig } from './db/config';
 import type { JobQueue } from './jobs/queue';
 import { createLogger } from './lib/logger';
 import type { SafeFetchOptions } from './lib/safe-fetch';
@@ -39,7 +40,7 @@ export interface ContextOverrides {
 
 export function createContext(env: Env, queue: JobQueue, overrides: ContextOverrides = {}): AppContext {
   const logger = overrides.logger ?? createLogger(env.LOG_LEVEL, env.NODE_ENV === 'development');
-  const dbHandle = overrides.dbHandle ?? createDb(env.DATABASE_URL, { ssl: env.DATABASE_SSL, max: env.DATABASE_POOL_MAX });
+  const dbHandle = overrides.dbHandle ?? createDb(dbConfig(env), (err) => logger.warn({ err: err.message }, 'database connection lost; reconnecting on next query'));
 
   const ai: AiProvider | null =
     overrides.ai !== undefined

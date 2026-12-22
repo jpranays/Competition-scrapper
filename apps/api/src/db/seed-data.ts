@@ -74,6 +74,9 @@ export const REFERENCE_COMPETITION: CompetitionInput = {
 export const SEED_SOURCES: { key: string; type: DiscoverySourceType; name: string; description: string; config: Record<string, unknown>; enabled: boolean }[] = [
   { key: 'brave', type: 'brave_search', name: 'Brave Search (web index)', description: 'Keyword searches over the public web, including indexed Instagram/Facebook captions.', config: { freshness: 'pm' }, enabled: true },
   { key: 'serpapi', type: 'serpapi', name: 'Google results via SerpApi', description: 'Google search results for the configured keywords.', config: {}, enabled: true },
+  { key: 'serper', type: 'serper', name: 'Google results via Serper', description: 'Google search results from a one-time allowance, spread out over several months.', config: {}, enabled: true },
+  { key: 'tavily', type: 'tavily', name: 'Tavily web search', description: 'General web search. Handles most English searches.', config: {}, enabled: true },
+  { key: 'exa', type: 'exa', name: 'Exa search by meaning', description: 'Finds pages that describe a competition without using the exact search words.', config: {}, enabled: true },
   { key: 'youtube', type: 'youtube', name: 'YouTube announcements', description: 'Recent YouTube videos announcing auditions (Data API v3).', config: { maxQueries: 4 }, enabled: true },
   { key: 'rss', type: 'rss', name: 'RSS / event feeds', description: 'Event and news feeds. Add feed URLs in config.feeds.', config: { feeds: [] }, enabled: true },
   { key: 'websites', type: 'website', name: 'Academy & event websites', description: 'Pages of music academies, cultural organisations and event listings. Add URLs in config.urls.', config: { urls: [], maxLinksPerPage: 10 }, enabled: true },

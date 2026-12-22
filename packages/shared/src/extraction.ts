@@ -54,6 +54,7 @@ export const extractionSchema = z.object({
   location: z.object({
     city: nStr,
     state: nStr,
+    country: nStr.describe('Country of the in-person rounds, in English, e.g. "India". May be derived from a named city or venue. Null if unclear or fully online'),
     venue: nStr,
     mode: z.enum(EVENT_MODES).nullable(),
   }),
@@ -64,6 +65,7 @@ export const extractionSchema = z.object({
     student_status: z.enum(['students_only', 'professionals_only', 'amateurs_only']).nullable(),
     experience_requirement: nStr,
     participation_types: z.array(z.enum(PARTICIPATION_TYPES)).describe('solo/duet/group if stated; empty if not stated'),
+    residence_country: nStr.describe('Only if entry is explicitly limited to people living in or citizens of one country: that country, in English'),
     other_restrictions: z.array(z.string()),
   }),
   registration: z.object({
@@ -105,7 +107,7 @@ export function emptyExtraction(): Extraction {
     styles: [],
     languages: [],
     detected_languages: [],
-    location: { city: null, state: null, venue: null, mode: null },
+    location: { city: null, state: null, country: null, venue: null, mode: null },
     eligibility: {
       min_age: null,
       max_age: null,
@@ -113,6 +115,7 @@ export function emptyExtraction(): Extraction {
       student_status: null,
       experience_requirement: null,
       participation_types: [],
+      residence_country: null,
       other_restrictions: [],
     },
     registration: { opens_on: null, deadline: null, fee_inr: null, fee_text: null, url: null, phones: [], emails: [], instructions: null },

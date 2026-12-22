@@ -19,12 +19,12 @@ DATABASE_URL=... DATABASE_SSL=true SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_P
 `render.yaml` describes one web service that runs the API, the background jobs and the Telegram webhook.
 
 1. Push the repo to GitHub → Render → **New Blueprint** → select the repo.
-2. Fill in the secret environment variables: `DATABASE_URL`, `APP_URL` (your Vercel URL), `API_PUBLIC_URL` (the Render URL), `ADMIN_EMAILS`, and any integration keys.
+2. Fill in the secret environment variables: `DATABASE_URL`, `APP_URL` (your Vercel URL), and any integration keys.
 3. Use a paid instance (Starter). Free instances sleep, which pauses scheduled discovery and reminders.
 
 Splitting web and worker: set `RUN_WORKER_IN_PROCESS=false` on the web service and add a Background Worker with the same environment and start command `npm run start:worker -w apps/api`. Keep `TELEGRAM_MODE=webhook` so the bot is served by the web service.
 
-Railway or Fly.io work the same way: build with `npm ci && npm run build -w apps/api`, start with `npm run start -w apps/api`, and use `/api/health` as the health check.
+Railway or Fly.io work the same way: build with `npm ci --include=dev && npm run build -w apps/api`, start with `npm run start -w apps/api`, and use `/api/health` as the health check.
 
 ## 3. Web app: Vercel
 
@@ -36,7 +36,9 @@ Railway or Fly.io work the same way: build with `npm ci && npm run build -w apps
 
 - `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=1`
 - `ALLOW_PRIVATE_FETCH` is unset (startup refuses it in production)
-- `ADMIN_EMAILS` set; sign up with that address to become admin (or seed an admin)
+- Admin account exists with a strong password (Settings → Email and password). Leave `ADMIN_EMAILS` empty once it does: anyone who registers with a listed address becomes admin
+- The demo account's password has been changed
+- Local copies use `TELEGRAM_MODE=off`: a second copy polling the same bot removes the production webhook
 - Telegram webhook secret set; check Admin → Overview shows Telegram as connected
 - Run discovery once from Admin → Overview → **Run now**, then check Admin → Activity
 - Supabase backups enabled (daily on all plans; point-in-time recovery on Pro)

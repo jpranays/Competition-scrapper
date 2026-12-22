@@ -42,7 +42,7 @@ export const SEED_QUERIES: { query: string; language: string; region?: string }[
 /** Pick the least-recently-run enabled queries for this run. */
 export async function pickQueries(db: Db, limit: number) {
   return db
-    .select({ id: searchKeywords.id, query: searchKeywords.query, language: searchKeywords.language })
+    .select({ id: searchKeywords.id, query: searchKeywords.query, language: searchKeywords.language, region: searchKeywords.region })
     .from(searchKeywords)
     .where(eq(searchKeywords.enabled, true))
     .orderBy(sql`${searchKeywords.lastRunAt} asc nulls first`, desc(searchKeywords.totalRelevant), asc(searchKeywords.createdAt))

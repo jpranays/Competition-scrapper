@@ -31,6 +31,8 @@ import { assetUrl } from '../../services/assets';
 import { destroyUserSessions } from '../../services/auth/sessions';
 import { loadCompetitionInput } from '../../services/competitions/write';
 import { ADAPTERS } from '../../services/discovery/adapters';
+import { SEARCH_PROVIDERS } from '../../services/discovery/search-providers';
+import { providerBudget } from '../../services/discovery/web-search';
 import { refreshSourceHealth } from '../../services/discovery/runner';
 import { getSettings, updateSettings } from '../../services/settings';
 import { HttpError, parse, requireAdmin, uuidParam } from '../middleware';
@@ -180,7 +182,8 @@ export function adminRoutes(ctx: AppContext) {
   r.get('/sources', async (_req, res) => {
     await refreshSourceHealth(ctx);
     const rows = await ctx.db.select().from(discoverySources).orderBy(discoverySources.name);
-    res.json(rows.map((s) => ({ ...s, mode: ADAPTERS[s.type]?.mode ?? 'pull' })));
+    const budgets = new Map(await Promise.all(SEARCH_PROVIDERS.map(async (p) => [p.type as string, await providerBudget(ctx.db, p, ctx.now())] as const)));
+    res.json(rows.map((s) => ({ ...s, mode: ADAPTERS[s.type]?.mode ?? 'pull', budget: budgets.get(s.type) ?? null })));
   });
 
   const sourceConfig = z.record(z.string(), z.unknown()).refine((c) => JSON.stringify(c).length < 20_000, 'Config too large');

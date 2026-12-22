@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { SINGING_STYLE_LABELS, SINGING_STYLES, todayInIndia } from '@surtaal/shared';
-import { loadEnv } from '../config/env';
-import { createDb, type Db } from './client';
+import { isScript, runDbScript } from './cli';
+import type { Db } from './client';
+import { dbConfig } from './config';
 import { runMigrations } from './migrate';
 import {
   adminReviews,
@@ -28,7 +29,8 @@ export async function seed(db: Db, opts: { adminEmail?: string; adminPassword?: 
   await db.insert(categories).values(SINGING_STYLES.map((s) => ({ slug: s, name: SINGING_STYLE_LABELS[s] }))).onConflictDoNothing();
   for (const s of SEED_SOURCES) await db.insert(discoverySources).values(s).onConflictDoNothing({ target: discoverySources.key });
   for (const q of SEED_QUERIES) await db.insert(searchKeywords).values(q).onConflictDoNothing();
-  await updateSettings(db, { ...DEFAULT_SETTINGS, ...(opts.brandName ? { brandName: opts.brandName } : {}) });
+  // First run only: never overwrite settings an admin has changed.
+  if (!(await db.query.appSettings.findFirst())) await updateSettings(db, { ...DEFAULT_SETTINGS, ...(opts.brandName ? { brandName: opts.brandName } : {}) });
 
   // Reference competition (idempotent by title)
   const existing = await db.query.competitions.findFirst({ where: eq(competitions.title, REFERENCE_COMPETITION.title) });
@@ -73,7 +75,9 @@ export async function seed(db: Db, opts: { adminEmail?: string; adminPassword?: 
     });
   }
 
-  if (opts.adminEmail && opts.adminPassword) {
+  if (opts.adminEmail && opts.adminPassword && opts.adminPassword.length < 10) {
+    console.warn('Admin account not created: SEED_ADMIN_PASSWORD must have at least 10 characters');
+  } else if (opts.adminEmail && opts.adminPassword) {
     const email = opts.adminEmail.toLowerCase();
     const found = await db.query.users.findFirst({ where: eq(users.email, email) });
     if (!found) {
@@ -99,22 +103,16 @@ export async function seed(db: Db, opts: { adminEmail?: string; adminPassword?: 
   await recomputeMatches(db, todayInIndia());
 }
 
-if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
-  const env = loadEnv();
-  const handle = createDb(env.DATABASE_URL, { ssl: env.DATABASE_SSL, max: 2 });
-  runMigrations(env.DATABASE_URL, env.DATABASE_SSL)
-    .then(() =>
-      seed(handle.db, {
-        adminEmail: process.env.SEED_ADMIN_EMAIL,
-        adminPassword: process.env.SEED_ADMIN_PASSWORD,
-        demo: process.argv.includes('--demo'),
-        brandName: env.BRAND_NAME,
-      }),
-    )
-    .then(() => console.log('✓ seed complete'))
-    .catch((err) => {
-      console.error(err);
-      process.exitCode = 1;
-    })
-    .finally(() => handle.close());
+if (isScript('seed')) {
+  await runDbScript(async ({ db }, env) => {
+    if (env.NODE_ENV === 'production' && process.argv.includes('--demo')) throw new Error('The demo account has a public password; do not create it in production');
+    await runMigrations(dbConfig(env));
+    await seed(db, {
+      adminEmail: process.env.SEED_ADMIN_EMAIL,
+      adminPassword: process.env.SEED_ADMIN_PASSWORD,
+      demo: process.argv.includes('--demo'),
+      brandName: env.BRAND_NAME,
+    });
+    console.log('✓ seed complete');
+  });
 }

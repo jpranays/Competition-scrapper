@@ -83,6 +83,8 @@ export interface SafeFetchOptions {
   allowPrivate?: boolean;
   accept?: string[];
   headers?: Record<string, string>;
+  /** Send a JSON POST instead of a GET. Redirects are refused so credentials never reach another host. */
+  json?: unknown;
 }
 
 export interface SafeFetchResult {
@@ -100,6 +102,24 @@ function agentFor(allowPrivate: boolean, timeoutMs: number) {
   return a;
 }
 
+/** Where a redirect link leads, without opening the destination. Returns the link itself if it does not redirect. */
+export async function resolveRedirect(rawUrl: string, opts: Pick<SafeFetchOptions, 'userAgent' | 'timeoutMs' | 'allowPrivate'>): Promise<string> {
+  try {
+    const url = assertSafeUrl(rawUrl, opts);
+    const res = await undiciFetch(url, {
+      dispatcher: agentFor(!!opts.allowPrivate, opts.timeoutMs),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(opts.timeoutMs),
+      headers: { 'user-agent': opts.userAgent },
+    });
+    const location = res.headers.get('location');
+    await res.body?.cancel();
+    return location ? assertSafeUrl(new URL(location, url).toString(), opts).toString() : rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise<SafeFetchResult> {
   let url = assertSafeUrl(rawUrl, opts);
   const dispatcher = agentFor(!!opts.allowPrivate, opts.timeoutMs);
@@ -109,13 +129,15 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
     try {
       const res = await undiciFetch(url, {
         dispatcher,
+        ...(opts.json !== undefined ? { method: 'POST', body: JSON.stringify(opts.json) } : {}),
         redirect: 'manual',
         signal: controller.signal,
-        headers: { 'user-agent': opts.userAgent, accept: (opts.accept ?? ['text/html', '*/*;q=0.5']).join(', '), 'accept-language': 'en-IN,en;q=0.9,hi;q=0.8,mr;q=0.7', ...opts.headers },
+        headers: { 'user-agent': opts.userAgent, accept: (opts.accept ?? ['text/html', '*/*;q=0.5']).join(', '), 'accept-language': 'en-IN,en;q=0.9,hi;q=0.8,mr;q=0.7', ...(opts.json !== undefined ? { 'content-type': 'application/json' } : {}), ...opts.headers },
       });
       if ([301, 302, 303, 307, 308].includes(res.status)) {
         const loc = res.headers.get('location');
         await res.body?.cancel();
+        if (opts.json !== undefined) throw new FetchFailedError('Unexpected redirect', res.status);
         if (!loc) throw new FetchFailedError('Redirect without location', res.status);
         url = assertSafeUrl(new URL(loc, url).toString(), opts);
         continue;

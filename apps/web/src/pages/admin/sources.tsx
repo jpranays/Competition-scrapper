@@ -23,7 +23,14 @@ interface Source {
   lastError: string | null;
   totalCandidates: number;
   mode: 'pull' | 'push';
+  budget: { limit: number; used: number; unit: 'searches' | 'usd'; period: 'month' | 'once'; searchesLeftToday: number } | null;
 }
+
+function budgetText(b: NonNullable<Source['budget']>) {
+  const used = b.unit === 'usd' ? `$${b.used.toFixed(2)} of $${b.limit}` : `${b.used} of ${b.limit} searches`;
+  return `${used} used ${b.period === 'month' ? 'this month' : 'in total'}, ${b.searchesLeftToday} left today`;
+}
+
 interface Keyword {
   id: string;
   query: string;
@@ -125,6 +132,7 @@ export function SourcesPage() {
             <Td>
               <Badge tone={HEALTH_TONE[s.health] ?? 'neutral'}>{HEALTH_LABEL[s.health] ?? s.health}</Badge>
               {s.healthDetail ? <p className="mt-1 max-w-xs text-sm text-muted">{s.healthDetail}</p> : null}
+              {s.budget && s.health !== 'not_configured' ? <p className="mt-1 max-w-xs text-sm text-muted">{budgetText(s.budget)}</p> : null}
               {s.lastError ? <p className="mt-1 max-w-xs text-sm text-danger">{s.lastError}</p> : null}
             </Td>
             <Td className="whitespace-nowrap text-sm text-muted">{s.lastRunAt ? relativeTime(s.lastRunAt) : '—'}</Td>
@@ -135,7 +143,7 @@ export function SourcesPage() {
               </RSwitch.Root>
             </Td>
             <Td className="whitespace-nowrap">
-              {['website', 'rss', 'telegram_channel', 'brave_search', 'youtube'].includes(s.type) ? (
+              {['website', 'rss', 'telegram_channel', 'youtube'].includes(s.type) ? (
                 <Button size="sm" variant="ghost" onClick={() => setEditing(s)}>Configure</Button>
               ) : null}
               {s.mode === 'pull' ? (

@@ -6,16 +6,17 @@ import { createApp } from './app';
 import { PgBossQueue } from './jobs/queue';
 import { registerJobHandlers, scheduleRecurringJobs } from './jobs/handlers';
 import { createLogger } from './lib/logger';
+import { dbConfig } from './db/config';
 import { runMigrations } from './db/migrate';
-import { BOT_COMMANDS, createBot } from './telegram/bot';
+import { BOT_COMMANDS, createBot, startPolling } from './telegram/bot';
 import { refreshSourceHealth } from './services/discovery/runner';
 
 async function main() {
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL, env.NODE_ENV === 'development');
-  await runMigrations(env.DATABASE_URL, env.DATABASE_SSL);
+  await runMigrations(dbConfig(env));
 
-  const queue = new PgBossQueue(env.DATABASE_URL, logger, env.DATABASE_SSL);
+  const queue = new PgBossQueue(dbConfig(env), logger);
   const ctx = createContext(env, queue, { logger });
   // The web process always needs to enqueue jobs; it also runs workers in single-process mode.
   await queue.start();
@@ -47,7 +48,7 @@ async function main() {
       logger.info('telegram webhook registered');
     } else if (env.RUN_WORKER_IN_PROCESS) {
       // Long polling runs in exactly one process: here in single-process mode, otherwise in the worker.
-      void bot.start({ allowed_updates: ['message', 'callback_query', 'channel_post'], onStart: (me) => logger.info(`telegram bot @${me.username} polling`) });
+      startPolling(bot, logger);
     }
   }
 

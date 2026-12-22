@@ -22,7 +22,7 @@ It collects announcements from the web, event feeds, YouTube, Telegram channels 
 | Relevance matching | ✅ 0–100 score with plain-language reasons; missing profile data never excludes an opportunity |
 | Dashboard, Discover, detail, tracker | ✅ Filters, search, sorting, save/interest/applied/audition/shortlist/won lifecycle, notes, personal reminders, hide, share, corrections |
 | Notifications | ✅ In-app, Telegram, email (SMTP); new matches, 7/3/1-day deadline reminders, audition-day reminders, updates to saved listings; deduplicated and never sent for closed listings |
-| Automated discovery | ✅ Brave Search, SerpApi (Google), YouTube Data API, RSS/Atom feeds, public websites (robots.txt-aware), Telegram channels (bot as admin); scheduled with pg-boss; per-source health |
+| Automated discovery | ✅ Web search shared across Serper, SerpApi, Tavily, Exa and Brave within their free allowances, YouTube Data API, RSS/Atom feeds, public websites (robots.txt-aware), Telegram channels (bot as admin); scheduled with pg-boss; per-source health |
 | Admin | ✅ Review queue (duplicates, low confidence, verification, user corrections), edit/add/verify/reject/merge listings, sources & keywords, discovery runs and logs, AI extraction logs, alert delivery, users, branding and schedule |
 
 ### Integrations that need your credentials
@@ -30,10 +30,10 @@ It collects announcements from the web, event feeds, YouTube, Telegram channels 
 Nothing is faked. Without a key, the related source shows **"Needs setup"** in Admin → Sources and the rest of the app keeps working.
 
 - **Gemini** for poster vision and semantic dedupe. Without it, OCR and the rule-based extractor are used, at lower confidence.
-- **Telegram bot**, **SMTP email**, **Brave Search**, **SerpApi**, **YouTube**. Setup steps are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+- **Telegram bot**, **SMTP email**, **Serper**, **SerpApi**, **Tavily**, **Exa**, **Brave Search**, **YouTube**. Setup steps are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - **Instagram/Facebook** are never scraped. Users submit the post link along with a screenshot, or forward the post to the bot, and the link is kept as the original source. Public captions also turn up through web search. The reasons are explained in the integrations doc.
 
-> Google's Custom Search JSON API is closed to new customers and shuts down on 1 January 2027, so web search uses Brave Search or SerpApi instead.
+> Google's Custom Search JSON API is closed to new customers and shuts down on 1 January 2027, so web search uses other providers instead.
 
 ---
 
@@ -46,13 +46,14 @@ npm install
 npm run db:up                                  # starts Postgres in Docker (skip if you use Supabase)
 cp apps/api/.env.example apps/api/.env         # then edit: ADMIN_EMAILS, SEED_ADMIN_* and any API keys
 npm run db:seed:demo                           # migrations + categories, sources, keywords, reference competition, demo user
+npm run db:check                               # read-only: which database is in use, and row counts per table
 npm run dev                                    # API on :4000, web on :5173
 ```
 
 Open http://localhost:5173 and sign in:
 
 - as the **admin** you set in `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, or
-- as the **demo singer**: `singer@example.com` / `surtaal-demo-123` (created by `db:seed:demo`).
+- as the **demo singer**: `singer@example.com` / `surtaal-demo-123` (created by `db:seed:demo`). This password is public: change it under **Settings → Email and password** before putting the app online.
 
 On Windows (PowerShell) every command is the same. If you don't use Docker, put your Postgres/Supabase URL in `DATABASE_URL`.
 

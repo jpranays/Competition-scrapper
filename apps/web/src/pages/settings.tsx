@@ -1,7 +1,7 @@
 import { Tabs } from 'radix-ui';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '../components/layout/app-shell';
-import { NotificationsForm, PreferencesForm, ProfileForm, TelegramPanel } from '../components/settings/forms';
+import { AccountForm, NotificationsForm, PreferencesForm, ProfileForm, TelegramPanel } from '../components/settings/forms';
 import { ErrorState, Skeleton } from '../components/ui/feedback';
 import { useMe } from '../lib/queries';
 
@@ -10,6 +10,7 @@ const TABS = [
   { value: 'profile', label: 'Profile' },
   { value: 'notifications', label: 'Notifications' },
   { value: 'telegram', label: 'Telegram' },
+  { value: 'account', label: 'Email and password' },
 ];
 
 export function SettingsPage() {
@@ -41,6 +42,7 @@ export function SettingsPage() {
           <Tabs.Content value="profile"><ProfileForm data={data} /></Tabs.Content>
           <Tabs.Content value="notifications"><NotificationsForm data={data} /></Tabs.Content>
           <Tabs.Content value="telegram"><TelegramPanel data={data} /></Tabs.Content>
+          <Tabs.Content value="account"><AccountForm data={data} /></Tabs.Content>
         </Tabs.Root>
       )}
     </div>

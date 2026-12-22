@@ -1,12 +1,12 @@
 import { Router, type CookieOptions } from 'express';
 import { eq } from 'drizzle-orm';
-import { loginSchema, registerSchema } from '@surtaal/shared';
+import { accountSchema, loginSchema, registerSchema } from '@surtaal/shared';
 import type { AppContext } from '../../context';
 import { userProfiles, users } from '../../db/schema';
 import { DUMMY_HASH, verifyPassword } from '../../services/auth/password';
 import { createSession, destroySession, SESSION_COOKIE, toSessionUser } from '../../services/auth/sessions';
-import { registerUser } from '../../services/users';
-import { HttpError, limiters, parse } from '../middleware';
+import { registerUser, updateAccount, WrongPasswordError } from '../../services/users';
+import { HttpError, limiters, parse, requireAuth } from '../middleware';
 
 export function authRoutes(ctx: AppContext) {
   const r = Router();
@@ -29,6 +29,18 @@ export function authRoutes(ctx: AppContext) {
     const profile = await ctx.db.query.userProfiles.findFirst({ where: eq(userProfiles.userId, user.id), columns: { onboardedAt: true } });
     const s = await createSession(ctx.db, user.id, ctx.env.SESSION_TTL_DAYS, { userAgent: req.get('user-agent'), ip: req.ip });
     res.cookie(SESSION_COOKIE, s.token, cookie(s.expiresAt)).json({ user: toSessionUser(user, profile?.onboardedAt ?? null) });
+  });
+
+  r.put('/account', limiters.auth, requireAuth, async (req, res) => {
+    const input = parse(accountSchema, req.body);
+    try {
+      const user = await updateAccount(ctx, req.user!.id, input);
+      const s = await createSession(ctx.db, user.id, ctx.env.SESSION_TTL_DAYS, { userAgent: req.get('user-agent'), ip: req.ip });
+      res.cookie(SESSION_COOKIE, s.token, cookie(s.expiresAt)).status(204).end();
+    } catch (err) {
+      if (err instanceof WrongPasswordError) throw new HttpError(400, err.message);
+      throw err;
+    }
   });
 
   r.post('/logout', async (req, res) => {

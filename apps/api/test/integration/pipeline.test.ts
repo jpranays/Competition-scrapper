@@ -50,7 +50,7 @@ describe('submission → extraction → dedupe pipeline', () => {
         e.title = 'Sur Sangram Marathi Gayan Spardha';
         e.organizer = 'Swarsadhana Academy';
         e.styles = ['marathi', 'semi_classical'];
-        e.location = { city: 'Nashik', state: 'Maharashtra', venue: 'Kalidas Kalamandir', mode: 'offline' };
+        e.location = { city: 'Nashik', state: 'Maharashtra', country: null, venue: 'Kalidas Kalamandir', mode: 'offline' };
         e.eligibility.min_age = 15;
         e.eligibility.max_age = 35;
         e.registration.deadline = '2027-01-10';
@@ -89,7 +89,7 @@ describe('submission → extraction → dedupe pipeline', () => {
     t.ai.next = () =>
       aiExtraction((e) => {
         e.title = 'Sur Sangram – Marathi Gayan Spardha 2027';
-        e.location = { city: 'Nashik', state: null, venue: null, mode: 'offline' };
+        e.location = { city: 'Nashik', state: null, country: null, venue: null, mode: 'offline' };
         e.registration.deadline = '2027-01-10';
         e.registration.phones = ['9876543210'];
         e.registration.url = 'https://forms.gle/abc123';
@@ -188,7 +188,7 @@ describe('submission → extraction → dedupe pipeline', () => {
     t.ai.next = () =>
       aiExtraction((e) => {
         e.title = 'Sur Sangram Marathi Gayan Spardha';
-        e.location = { city: 'Nashik', state: null, venue: null, mode: 'offline' };
+        e.location = { city: 'Nashik', state: null, country: null, venue: null, mode: 'offline' };
         e.registration.phones = ['9876543210'];
         e.final_event.date = '2027-02-14'; // conflicting date
         e.original_text = 'Sur Sangram Marathi Gayan Spardha, Nashik. Finale 14 February 2027. Call 9876543210';
