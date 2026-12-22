@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { Logger } from 'pino';
 import { Bot, InlineKeyboard, type Context } from 'grammy';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
@@ -224,6 +225,29 @@ export const BOT_COMMANDS = [
   { command: 'help', description: 'Help' },
 ];
 
+const UPDATES = ['message', 'callback_query', 'channel_post'] as const;
+
+/** Only the summary: the full error object contains the bot token and the webhook secret. */
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** Telegram accepts only A-Z a-z 0-9 _ - in the secret, while generated secrets are often base64. */
+export const webhookSecret = (configured: string) => crypto.createHash('sha256').update(configured).digest('hex');
+
+export async function publishCommands(bot: Bot, logger: Logger): Promise<void> {
+  await bot.api.setMyCommands(BOT_COMMANDS).catch((err: unknown) => logger.warn({ err: reason(err) }, 'telegram command menu not updated'));
+}
+
+/** Point Telegram at this server. Retried in the background, so a Telegram problem never stops the website. */
+export async function registerWebhook(bot: Pick<Bot, 'api'>, url: string, secret: string, logger: Logger, retryMs = 30_000): Promise<void> {
+  try {
+    await bot.api.setWebhook(url, { secret_token: secret, allowed_updates: UPDATES });
+    logger.info('telegram webhook registered');
+  } catch (err) {
+    logger.error({ err: reason(err) }, `telegram webhook not registered; retrying in ${retryMs / 1000}s`);
+    setTimeout(() => void registerWebhook(bot, url, secret, logger, retryMs), retryMs).unref();
+  }
+}
+
 /**
  * Start long polling in the background. A failure here (for example a second copy of the app using the
  * same bot token) must not take down the website, so it is logged and retried.
@@ -231,11 +255,11 @@ export const BOT_COMMANDS = [
 export function startPolling(bot: Bot, logger: Logger, retryMs = 30_000): void {
   bot
     .start({
-      allowed_updates: ['message', 'callback_query', 'channel_post'],
+      allowed_updates: UPDATES,
       onStart: (me) => logger.info(`telegram bot @${me.username} polling`),
     })
     .catch((err: unknown) => {
-      logger.error({ err: err instanceof Error ? err.message : String(err) }, `telegram polling stopped; retrying in ${retryMs / 1000}s`);
+      logger.error({ err: reason(err) }, `telegram polling stopped; retrying in ${retryMs / 1000}s`);
       setTimeout(() => startPolling(bot, logger, retryMs), retryMs).unref();
     });
 }

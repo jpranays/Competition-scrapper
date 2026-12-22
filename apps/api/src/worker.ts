@@ -5,7 +5,7 @@ import { registerJobHandlers, scheduleRecurringJobs } from './jobs/handlers';
 import { createLogger } from './lib/logger';
 import { dbConfig } from './db/config';
 import { runMigrations } from './db/migrate';
-import { BOT_COMMANDS, createBot, startPolling } from './telegram/bot';
+import { createBot, publishCommands, startPolling } from './telegram/bot';
 
 /**
  * Dedicated worker process (use when RUN_WORKER_IN_PROCESS=false on the web service).
@@ -24,7 +24,7 @@ async function main() {
 
   const bot = env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_MODE === 'polling' ? createBot(ctx, env.TELEGRAM_BOT_TOKEN) : null;
   if (bot) {
-    await bot.api.setMyCommands(BOT_COMMANDS).catch(() => undefined);
+    void publishCommands(bot, logger);
     startPolling(bot, logger);
   }
 

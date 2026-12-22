@@ -8,7 +8,7 @@ import { registerJobHandlers, scheduleRecurringJobs } from './jobs/handlers';
 import { createLogger } from './lib/logger';
 import { dbConfig } from './db/config';
 import { runMigrations } from './db/migrate';
-import { BOT_COMMANDS, createBot, startPolling } from './telegram/bot';
+import { createBot, publishCommands, registerWebhook, startPolling, webhookSecret } from './telegram/bot';
 import { refreshSourceHealth } from './services/discovery/runner';
 
 async function main() {
@@ -27,7 +27,7 @@ async function main() {
     bot = createBot(ctx, env.TELEGRAM_BOT_TOKEN);
     if (env.TELEGRAM_MODE === 'webhook') {
       if (!env.API_PUBLIC_URL || !env.TELEGRAM_WEBHOOK_SECRET) throw new Error('Webhook mode needs API_PUBLIC_URL and TELEGRAM_WEBHOOK_SECRET');
-      webhook = webhookCallback(bot, 'express', { secretToken: env.TELEGRAM_WEBHOOK_SECRET }) as unknown as RequestHandler;
+      webhook = webhookCallback(bot, 'express', { secretToken: webhookSecret(env.TELEGRAM_WEBHOOK_SECRET) }) as unknown as RequestHandler;
     }
   }
 
@@ -42,10 +42,9 @@ async function main() {
   await refreshSourceHealth(ctx);
 
   if (bot) {
-    await bot.api.setMyCommands(BOT_COMMANDS).catch((err) => logger.warn({ err }, 'setMyCommands failed'));
+    void publishCommands(bot, logger);
     if (env.TELEGRAM_MODE === 'webhook') {
-      await bot.api.setWebhook(`${env.API_PUBLIC_URL}/api/telegram/webhook`, { secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query', 'channel_post'] });
-      logger.info('telegram webhook registered');
+      void registerWebhook(bot, `${env.API_PUBLIC_URL}/api/telegram/webhook`, webhookSecret(env.TELEGRAM_WEBHOOK_SECRET!), logger);
     } else if (env.RUN_WORKER_IN_PROCESS) {
       // Long polling runs in exactly one process: here in single-process mode, otherwise in the worker.
       startPolling(bot, logger);
