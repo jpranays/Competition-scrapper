@@ -50,10 +50,10 @@ export function AdminSettingsPage() {
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={`Auto-merge duplicates at ${Math.round(f.autoMergeThreshold * 100)}% similarity`}>
-          {(id) => <input id={id} type="range" min={0.6} max={1} step={0.05} value={f.autoMergeThreshold} onChange={(e) => setF({ ...f, autoMergeThreshold: Number(e.target.value) })} className="accent-peacock" />}
+          {(id) => <input id={id} type="range" min={0.6} max={1} step={0.05} value={f.autoMergeThreshold} onChange={(e) => setF({ ...f, autoMergeThreshold: Number(e.target.value) })} className="accent-leaf" />}
         </Field>
         <Field label={`Send to review from ${Math.round(f.reviewThreshold * 100)}%`}>
-          {(id) => <input id={id} type="range" min={0.3} max={0.8} step={0.05} value={f.reviewThreshold} onChange={(e) => setF({ ...f, reviewThreshold: Number(e.target.value) })} className="accent-peacock" />}
+          {(id) => <input id={id} type="range" min={0.3} max={0.8} step={0.05} value={f.reviewThreshold} onChange={(e) => setF({ ...f, reviewThreshold: Number(e.target.value) })} className="accent-leaf" />}
         </Field>
       </div>
       <Button type="submit" loading={save.isPending} className="self-start">Save settings</Button>

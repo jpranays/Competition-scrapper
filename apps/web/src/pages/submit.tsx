@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, CircleAlert, FileImage, Info, Loader2, Upload, X } from 'lucide-react';
+import { CheckCircle2, CircleAlert, FileImage, Info, ImagePlus, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '../components/layout/app-shell';
 import { Button } from '../components/ui/button';
@@ -82,8 +82,8 @@ export function SubmitPage() {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
       <div>
-        <PageHeader title="Submit an opportunity" description="Found a poster on Instagram, WhatsApp or a notice board? Add it here and we’ll read the details, check for duplicates and track the deadline." />
-        <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <PageHeader title="Add a poster" description="Seen one on Instagram, WhatsApp or a notice board? We’ll read the details and track the deadline." />
+        <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -91,7 +91,7 @@ export function SubmitPage() {
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
-            className={cn('relative flex min-h-48 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed px-4 py-6 text-center', dragging ? 'border-peacock bg-peacock-wash' : 'border-line-strong bg-paper')}
+            className={cn('relative flex min-h-60 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed px-4 py-6 text-center', dragging ? 'border-leaf bg-white' : 'border-leaf/40 bg-leaf-wash')}
           >
             {file ? (
               <div className="flex items-center gap-4">
@@ -106,11 +106,11 @@ export function SubmitPage() {
               </div>
             ) : (
               <>
-                <Upload className="size-7 text-faint" aria-hidden />
-                <p className="font-medium">Drop a poster, screenshot or PDF</p>
+                <ImagePlus className="size-10 text-leaf" aria-hidden />
+                <p className="display text-[21px]">Poster, screenshot or PDF</p>
                 <p className="text-sm text-muted">JPG, PNG, WebP or PDF up to {MAX_MB} MB</p>
-                <Button type="button" variant="secondary" size="sm" onClick={() => fileInput.current?.click()}>
-                  Choose file
+                <Button type="button" className="mt-2" onClick={() => fileInput.current?.click()}>
+                  Choose a photo or file
                 </Button>
               </>
             )}
@@ -128,7 +128,7 @@ export function SubmitPage() {
             <p className="text-sm text-muted">
               {config?.integrations.gemini ? 'Posters are read with AI vision.' : config?.integrations.ocr ? 'Posters are read with OCR (AI vision not configured).' : 'Poster reading needs AI or OCR on the server; text and links still work.'}
             </p>
-            <Button type="submit" loading={submit.isPending} disabled={!file && !url.trim() && !text.trim()}>
+            <Button type="submit" size="lg" className="w-full sm:w-auto" loading={submit.isPending} disabled={!file && !url.trim() && !text.trim()}>
               Submit
             </Button>
           </div>
@@ -136,7 +136,7 @@ export function SubmitPage() {
         {config?.telegramBotUsername ? (
           <p className="mt-4 text-[15px] text-muted">
             Faster on your phone: forward posts to{' '}
-            <a href={`https://t.me/${config.telegramBotUsername}`} target="_blank" rel="noreferrer" className="text-peacock hover:underline">
+            <a href={`https://t.me/${config.telegramBotUsername}`} target="_blank" rel="noreferrer" className="text-leaf hover:underline">
               @{config.telegramBotUsername}
             </a>{' '}
             on Telegram.
@@ -145,7 +145,7 @@ export function SubmitPage() {
       </div>
 
       <section aria-label="Your submissions">
-        <h2 className="mb-3 text-lg font-semibold lg:mt-[88px]">Your submissions</h2>
+        <h2 className="display mb-4 text-[24px]">Your submissions</h2>
         {submissions.error ? (
           <ErrorState error={submissions.error} onRetry={() => submissions.refetch()} />
         ) : submissions.isLoading ? (
@@ -155,7 +155,7 @@ export function SubmitPage() {
         ) : (
           <ul className="flex flex-col gap-3">
             {submissions.data.map((s) => (
-              <li key={s.id} className="flex gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-3">
+              <li key={s.id} className="flex gap-4 border-b border-line pb-4">
                 <div className="h-16 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-paper">
                   {s.posterUrl ? <img src={s.posterUrl} alt="" className="h-full w-full object-cover" /> : <FileImage className="m-auto mt-5 size-5 text-faint" aria-hidden />}
                 </div>
@@ -167,7 +167,7 @@ export function SubmitPage() {
                   <p className="mt-1 line-clamp-1 text-sm">{s.url ?? s.text ?? 'Poster'}</p>
                   <StatusLine s={s} />
                   {s.competitionId && s.status !== 'failed' ? (
-                    <Link to={`/opportunities/${s.competitionId}`} className="mt-1 block text-sm text-peacock hover:underline">
+                    <Link to={`/opportunities/${s.competitionId}`} className="mt-1 block text-sm text-leaf hover:underline">
                       View opportunity
                     </Link>
                   ) : null}

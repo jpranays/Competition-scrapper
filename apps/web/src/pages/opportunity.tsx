@@ -1,13 +1,26 @@
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, ExternalLink, Phone } from 'lucide-react';
-import { formatInr, formatIsoDate, SINGING_STYLE_LABELS } from '@surtaal/shared';
-import { Countdown, MatchMeter, modeLabel, Poster, VerificationBadge } from '../components/opportunity/bits';
+import { daysUntil, formatInr, formatIsoDate, SINGING_STYLE_LABELS, todayInIndia, type OpportunityDetail } from '@surtaal/shared';
+import { modeLabel, Poster, VerificationBadge } from '../components/opportunity/bits';
 import { Contacts, CorrectionDialog, ExtractionInfo, FactList, MatchReasons, money, NotesPanel, Schedule, Section, SourcesList } from '../components/opportunity/detail-sections';
 import { HideButton, SaveButton, ShareButton, StatusSelect } from '../components/opportunity/track-actions';
 import { Button } from '../components/ui/button';
 import { Badge, EmptyState, ErrorState, Skeleton } from '../components/ui/feedback';
 import { ApiError } from '../lib/api';
 import { useOpportunity } from '../lib/queries';
+import { cn } from '../lib/utils';
+
+function PosterFrame({ o }: { o: OpportunityDetail }) {
+  const frame = 'block aspect-[3/4] overflow-hidden rounded-[var(--radius-print)] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.6)] lg:row-span-2';
+  const poster = <Poster src={o.posterUrl} title={o.title} foot={modeLabel(o.mode, o.city)} className="object-top" />;
+  return o.posterUrl ? (
+    <a href={o.posterUrl} target="_blank" rel="noreferrer" aria-label="Open full poster" className={frame}>
+      {poster}
+    </a>
+  ) : (
+    <div className={frame}>{poster}</div>
+  );
+}
 
 export function OpportunityPage() {
   const { id = '' } = useParams();
@@ -22,6 +35,7 @@ export function OpportunityPage() {
     );
   if (error || !o) return <ErrorState error={error} onRetry={() => refetch()} />;
 
+  const left = o.registrationDeadline ? daysUntil(o.registrationDeadline, todayInIndia()) : null;
   const eligibility = o.eligibility;
   const ageText =
     eligibility.minAge !== null || eligibility.maxAge !== null
@@ -32,88 +46,103 @@ export function OpportunityPage() {
           : `Up to ${eligibility.maxAge} years`
       : null;
 
+  const phone = o.registration.phones[0];
+  const enter = o.registration.url ? (
+    <a href={o.registration.url} target="_blank" rel="noopener noreferrer nofollow">
+      Register <ExternalLink aria-hidden />
+    </a>
+  ) : phone ? (
+    <a href={`tel:+91${phone}`}>
+      <Phone aria-hidden /> Call to register
+    </a>
+  ) : null;
+
   return (
     <article>
-      <Link to="/discover" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Discover
-      </Link>
-
       {o.status === 'under_review' ? (
         <p className="mb-5 rounded-[var(--radius-control)] bg-marigold-wash px-4 py-3 text-[15px] text-marigold-ink">
           This listing is waiting for an admin to check whether it duplicates another one.
         </p>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,340px)_1fr]">
-        <aside className="lg:sticky lg:top-20 lg:self-start">
-          <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-            {o.posterUrl ? (
-              <a href={o.posterUrl} target="_blank" rel="noreferrer" title="Open full poster">
-                <Poster src={o.posterUrl} title={o.title} className="max-h-[520px] object-contain" />
-              </a>
+      <header className="-mx-4 -mt-5 bg-stage px-5 pb-7 pt-4 text-white sm:-mx-6 sm:px-8 lg:mx-0 lg:mt-0 lg:rounded-[22px] lg:px-10 lg:pb-10 lg:pt-7">
+        <Link to="/discover" className="-ml-1 inline-flex h-10 items-center gap-1.5 pr-3 text-[15px] text-stage-soft hover:text-white">
+          <ArrowLeft className="size-5" aria-hidden /> Discover
+        </Link>
+        <div className="mt-2 grid grid-cols-[1fr_118px] items-end gap-x-5 gap-y-5 sm:grid-cols-[1fr_190px] lg:grid-cols-[1fr_290px] lg:gap-x-12">
+          <div className="self-end lg:self-start">
+            {left !== null && left >= 0 ? (
+              <p className="flex items-end gap-3 lg:gap-5">
+                <span className={cn('numeral text-[clamp(96px,28vw,124px)] lg:text-[170px]', left <= 3 ? 'text-rani-bright' : 'text-marigold')}>{left}</span>
+                <span className="pb-1 text-[18px] font-semibold leading-[1.15] lg:pb-3 lg:text-[24px]">{left === 0 ? <>closes<br />today</> : <>{left === 1 ? 'day' : 'days'} left<br />to enter</>}</span>
+              </p>
             ) : (
-              <div className="aspect-[3/4]">
-                <Poster src={null} title={o.title} />
-              </div>
+              <p className="text-[18px] font-semibold text-stage-soft lg:text-[22px]">{o.registrationDeadline ? 'Registration closed' : 'Deadline not stated'}</p>
             )}
           </div>
-          {!o.posterUrl ? <p className="mt-2 text-sm text-muted">No poster yet. Submit one to attach it here.</p> : null}
-        </aside>
-
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <VerificationBadge status={o.verificationStatus} />
-            {o.isNew ? <Badge tone="marigold">New</Badge> : null}
-            {o.status === 'expired' ? <Badge tone="danger">Finished</Badge> : null}
-            {o.styles.map((s) => (
-              <Badge key={s}>{SINGING_STYLE_LABELS[s]}</Badge>
-            ))}
+          <PosterFrame o={o} />
+          <div className="col-span-2 lg:col-span-1 lg:self-end">
+            <h1 className="display text-[31px] sm:text-[40px] lg:text-[48px]">{o.title}</h1>
+            <p className="mt-2.5 text-[17px] text-stage-soft">{[o.organizerName, modeLabel(o.mode, o.city)].filter(Boolean).join(', ')}</p>
           </div>
-          <h1 className="display mt-3 text-[32px] sm:text-[40px]">{o.title}</h1>
-          <p className="mt-2 text-[17px] text-muted">{[o.organizerName, modeLabel(o.mode, o.city)].filter(Boolean).join(' — ')}</p>
-
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        </div>
+        <dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-stage-line pt-5 sm:flex sm:flex-wrap sm:gap-x-12">
+          {o.registrationDeadline ? (
+            <div className="col-span-2">
+              <dt className="sr-only">Deadline</dt>
+              <dd className="text-[16px]">{`Registration deadline ${formatIsoDate(o.registrationDeadline, { withWeekday: true })}`}</dd>
+            </div>
+          ) : null}
+          {o.totalPrizeInr ? (
             <div>
-              <p className="mb-1 text-sm text-muted">{o.registrationDeadline ? `Registration deadline ${formatIsoDate(o.registrationDeadline, { withWeekday: true })}` : 'Registration'}</p>
-              <Countdown deadline={o.registrationDeadline} />
+              <dt className="text-sm text-stage-soft">Prize pool</dt>
+              <dd className="numeral mt-1.5 text-[34px]">{formatInr(o.totalPrizeInr)}</dd>
             </div>
-            {o.totalPrizeInr ? (
-              <div>
-                <p className="mb-1 text-sm text-muted">Prize pool</p>
-                <p className="numeral text-[34px]">{formatInr(o.totalPrizeInr)}</p>
-              </div>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              {o.registration.url ? (
-                <Button asChild size="lg">
-                  <a href={o.registration.url} target="_blank" rel="noopener noreferrer nofollow">
-                    Register <ExternalLink aria-hidden />
-                  </a>
-                </Button>
-              ) : o.registration.phones[0] ? (
-                <Button asChild size="lg">
-                  <a href={`tel:+91${o.registration.phones[0]}`}>
-                    <Phone aria-hidden /> Call to register
-                  </a>
-                </Button>
-              ) : null}
+          ) : null}
+          {o.registration.feeInr !== null ? (
+            <div>
+              <dt className="text-sm text-stage-soft">Entry fee</dt>
+              <dd className="numeral mt-1.5 text-[34px]">{money(o.registration.feeInr)}</dd>
             </div>
-          </div>
-          {!o.registration.url ? <p className="mt-2 text-sm text-muted">No registration link was published. Use the contacts below, and check the original source.</p> : null}
+          ) : null}
+          {o.match ? (
+            <div>
+              <dt className="text-sm text-stage-soft">{o.match.eligibility === 'ineligible' ? 'Not eligible' : 'Match'}</dt>
+              <dd className="numeral mt-1.5 text-[34px]">{o.match.score}%</dd>
+            </div>
+          ) : null}
+        </dl>
+      </header>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <SaveButton id={o.id} saved={!!o.tracking?.saved} />
-            <StatusSelect id={o.id} status={o.tracking?.status ?? 'none'} />
-            <ShareButton title={o.title} path={`/opportunities/${o.id}`} />
-            <HideButton id={o.id} hidden={!!o.tracking?.hidden} />
-          </div>
+      {/* On a phone the main action stays under the thumb; on a wide screen it sits under the header. */}
+      <div className="fixed inset-x-0 bottom-[calc(69px+env(safe-area-inset-bottom))] z-20 flex gap-2.5 border-t border-line bg-surface px-4 py-2.5 lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0">
+        {enter ? (
+          <Button asChild size="lg" className="flex-1 lg:flex-none">
+            {enter}
+          </Button>
+        ) : null}
+        <SaveButton id={o.id} saved={!!o.tracking?.saved} size="lg" className={enter ? '' : 'flex-1 lg:flex-none'} />
+      </div>
+      {!o.registration.url ? <p className="mt-4 text-[15px] text-muted">No registration link was published. Use the contacts below, and check the original source.</p> : null}
 
-          <div className="mt-8 flex flex-col gap-8">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <StatusSelect id={o.id} status={o.tracking?.status ?? 'none'} className="w-full sm:w-auto" />
+        <ShareButton title={o.title} path={`/opportunities/${o.id}`} />
+        <HideButton id={o.id} hidden={!!o.tracking?.hidden} />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <VerificationBadge status={o.verificationStatus} />
+        {o.status === 'expired' ? <Badge tone="danger">Finished</Badge> : null}
+        {o.styles.map((s) => (
+          <Badge key={s}>{SINGING_STYLE_LABELS[s]}</Badge>
+        ))}
+      </div>
+
+      <div className="pb-20 lg:pb-0">
+        <div>
+          <div className="mt-9 grid gap-x-14 gap-y-9 lg:grid-cols-2">
             {o.match ? (
               <Section title="Why this matches you">
-                <div className="mb-3">
-                  <MatchMeter match={o.match} />
-                </div>
                 <MatchReasons o={o} />
               </Section>
             ) : null}
@@ -150,7 +179,7 @@ export function OpportunityPage() {
                   ['Opens', o.registration.opensOn ? formatIsoDate(o.registration.opensOn) : null, 'registrationOpensOn'],
                   ['Deadline', o.registration.deadline ? formatIsoDate(o.registration.deadline, { withWeekday: true }) : null, 'registrationDeadline'],
                   ['Entry fee', money(o.registration.feeInr) ?? o.registration.feeText, 'feeInr'],
-                  ['Link', o.registration.url ? <a href={o.registration.url} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-peacock hover:underline">{o.registration.url}</a> : null, 'registrationUrl'],
+                  ['Link', o.registration.url ? <a href={o.registration.url} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-leaf hover:underline">{o.registration.url}</a> : null, 'registrationUrl'],
                   ['Contact', <Contacts key="c" o={o} />],
                   ['How to apply', o.registration.instructions],
                 ]}

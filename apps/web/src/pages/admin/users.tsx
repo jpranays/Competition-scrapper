@@ -29,7 +29,7 @@ export function UsersPage() {
         return (
           <tr key={u.id} className={u.disabledAt ? 'opacity-60' : undefined}>
             <Td><p className="font-medium">{u.displayName}</p><p className="text-sm text-muted">{u.email}</p></Td>
-            <Td><Badge tone={u.role === 'admin' ? 'peacock' : 'neutral'}>{u.role}</Badge>{u.disabledAt ? <Badge tone="danger" className="ml-1">disabled</Badge> : null}</Td>
+            <Td><Badge tone={u.role === 'admin' ? 'leaf' : 'neutral'}>{u.role}</Badge>{u.disabledAt ? <Badge tone="danger" className="ml-1">disabled</Badge> : null}</Td>
             <Td>{u.telegramLinked ? 'Connected' : '—'}</Td>
             <Td className="text-sm text-muted">{u.lastLoginAt ? relativeTime(u.lastLoginAt) : `joined ${relativeTime(u.createdAt)}`}</Td>
             <Td className="whitespace-nowrap">

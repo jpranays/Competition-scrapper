@@ -9,7 +9,7 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/feedback';
 import { Checkbox, ChipGroup, Field, Input, Select, Switch, Textarea } from '../ui/form';
 
-const Card = ({ children }: { children: React.ReactNode }) => <div className="flex max-w-2xl flex-col gap-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6">{children}</div>;
+const Card = ({ children }: { children: React.ReactNode }) => <div className="flex max-w-2xl flex-col gap-6 sm:rounded-[18px] sm:bg-surface sm:p-8">{children}</div>;
 
 export function ProfileForm({ data }: { data: ProfileBundle }) {
   const p = data.profile;
@@ -70,7 +70,7 @@ export function ProfileForm({ data }: { data: ProfileBundle }) {
         </Field>
         <Field label="About your singing (optional)">{(id) => <Textarea id={id} value={f.bio ?? ''} onChange={(e) => setF({ ...f, bio: e.target.value || null })} />}</Field>
         {m.error ? <p className="text-sm text-danger">{m.error.message}</p> : null}
-        <Button type="submit" loading={m.isPending} className="self-start">Save profile</Button>
+        <Button type="submit" size="lg" loading={m.isPending} className="w-full sm:w-auto sm:self-start">Save profile</Button>
       </Card>
     </form>
   );
@@ -97,10 +97,10 @@ function AddCity({ onAdd }: { onAdd: (city: string) => void }) {
             add();
           }
         }}
-        className="h-9"
+        className="h-11"
       />
       <datalist id="cities-all">{INDIAN_CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-      <Button type="button" variant="secondary" size="sm" onClick={add} disabled={v.trim().length < 2}>Add</Button>
+      <Button type="button" variant="secondary" onClick={add} disabled={v.trim().length < 2}>Add</Button>
     </div>
   );
 }
@@ -152,7 +152,7 @@ export function PreferencesForm({ data }: { data: ProfileBundle }) {
           <Field label="Minimum prize pool (₹)">{(id) => <Input id={id} type="number" min={0} step={1000} value={f.minPrizeInr ?? ''} onChange={(e) => set({ minPrizeInr: e.target.value ? Number(e.target.value) : null })} />}</Field>
         </div>
         {m.error ? <p className="text-sm text-danger">{m.error.message}</p> : null}
-        <Button type="submit" loading={m.isPending} className="self-start">Save preferences</Button>
+        <Button type="submit" size="lg" loading={m.isPending} className="w-full sm:w-auto sm:self-start">Save preferences</Button>
       </Card>
     </form>
   );
@@ -175,7 +175,7 @@ export function NotificationsForm({ data }: { data: ProfileBundle }) {
           <Switch checked={f.remindForStrongMatches} onCheckedChange={(v) => set({ remindForStrongMatches: v })} label="Deadline reminders for strong matches I haven’t saved" />
         </div>
         <Field label={`Only alert me about matches of at least ${f.minMatchScore}%`}>
-          {(id) => <input id={id} type="range" min={30} max={95} step={5} value={f.minMatchScore} onChange={(e) => set({ minMatchScore: Number(e.target.value) })} className="max-w-sm accent-peacock" />}
+          {(id) => <input id={id} type="range" min={30} max={95} step={5} value={f.minMatchScore} onChange={(e) => set({ minMatchScore: Number(e.target.value) })} className="max-w-sm accent-leaf" />}
         </Field>
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink-soft">Remind me before registration closes</legend>
@@ -186,7 +186,7 @@ export function NotificationsForm({ data }: { data: ProfileBundle }) {
           </div>
         </fieldset>
         {m.error ? <p className="text-sm text-danger">{m.error.message}</p> : null}
-        <Button type="submit" loading={m.isPending} className="self-start">Save notification settings</Button>
+        <Button type="submit" size="lg" loading={m.isPending} className="w-full sm:w-auto sm:self-start">Save notification settings</Button>
       </Card>
     </form>
   );
@@ -217,7 +217,7 @@ export function AccountForm({ data }: { data: ProfileBundle }) {
         </Field>
         <Field label="Current password">{(id) => <Input id={id} type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>
         {save.error ? <p role="alert" className="text-sm text-danger">{save.error.message}</p> : null}
-        <Button type="submit" loading={save.isPending} className="self-start">Save sign-in details</Button>
+        <Button type="submit" size="lg" loading={save.isPending} className="w-full sm:w-auto sm:self-start">Save sign-in details</Button>
       </Card>
     </form>
   );

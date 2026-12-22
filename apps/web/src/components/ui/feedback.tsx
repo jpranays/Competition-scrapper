@@ -18,9 +18,9 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
 
 export function EmptyState({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface/60 px-6 py-10">
+    <div className="flex flex-col items-start gap-3 rounded-[var(--radius-card)] bg-leaf-wash px-6 py-9 sm:px-8">
       {icon ? <div className="text-faint">{icon}</div> : null}
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="display text-[22px]">{title}</h3>
       {children ? <div className="max-w-prose text-[15px] text-muted">{children}</div> : null}
       {action}
     </div>
@@ -45,10 +45,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function Badge({ tone = 'neutral', children, className, title }: { tone?: 'neutral' | 'peacock' | 'marigold' | 'danger' | 'ok'; children: ReactNode; className?: string; title?: string }) {
+export function Badge({ tone = 'neutral', children, className, title }: { tone?: 'neutral' | 'leaf' | 'marigold' | 'danger' | 'ok'; children: ReactNode; className?: string; title?: string }) {
   const tones = {
     neutral: 'bg-ink/[0.06] text-ink-soft',
-    peacock: 'bg-peacock-wash text-peacock-deep',
+    leaf: 'bg-leaf-wash text-leaf-deep',
     marigold: 'bg-marigold-wash text-marigold-ink',
     danger: 'bg-danger-wash text-danger',
     ok: 'bg-ok-wash text-ok',

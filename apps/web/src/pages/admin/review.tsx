@@ -40,11 +40,11 @@ function CompBox({ c, label }: { c: CompSummary | null; label: string }) {
       <div className="mt-1 flex gap-3">
         {c.posterAssetId ? <img src={`/api/assets/${c.posterAssetId}`} alt="" className="h-20 w-16 rounded object-cover" /> : null}
         <div>
-          <Link to={`/opportunities/${c.id}`} className="font-semibold hover:text-peacock">
+          <Link to={`/opportunities/${c.id}`} className="font-semibold hover:text-leaf">
             {c.title}
           </Link>
           <p className="text-sm text-muted">{[c.city, c.finaleDate ? `finale ${formatIsoDate(c.finaleDate)}` : null, c.confidence !== null ? `${Math.round(c.confidence * 100)}% confidence` : null].filter(Boolean).join(', ')}</p>
-          <Link to={`/admin/opportunities/${c.id}`} className="text-sm text-peacock hover:underline">
+          <Link to={`/admin/opportunities/${c.id}`} className="text-sm text-leaf hover:underline">
             Edit
           </Link>
         </div>
@@ -64,7 +64,7 @@ function ReviewItem({ r }: { r: Review }) {
   return (
     <li className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={r.type === 'possible_duplicate' ? 'marigold' : r.type === 'user_correction' ? 'peacock' : 'neutral'}>{TYPE_LABEL[r.type]}</Badge>
+        <Badge tone={r.type === 'possible_duplicate' ? 'marigold' : r.type === 'user_correction' ? 'leaf' : 'neutral'}>{TYPE_LABEL[r.type]}</Badge>
         {r.similarity !== null ? <span className="text-sm text-muted">{Math.round(r.similarity * 100)}% similar</span> : null}
         <span className="text-sm text-muted">{relativeTime(r.createdAt)}</span>
       </div>

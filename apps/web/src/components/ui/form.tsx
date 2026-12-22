@@ -4,10 +4,10 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 import { cn } from '../../lib/utils';
 
 const control =
-  'w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-faint focus-visible:outline-2 focus-visible:outline-peacock focus-visible:outline-offset-0 disabled:opacity-60 aria-[invalid=true]:border-danger';
+  'w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-base text-ink sm:text-[15px] placeholder:text-faint focus-visible:outline-2 focus-visible:outline-leaf focus-visible:outline-offset-0 disabled:opacity-60 aria-[invalid=true]:border-danger';
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, 'h-10', className)} {...props} />;
+  return <input className={cn(control, 'h-11', className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -16,7 +16,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(control, 'h-10 appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27none%27%20stroke%3D%27%235B6475%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27m4%206%204%204%204-4%27/%3E%3C/svg%3E")] bg-[right_0.6rem_center] bg-no-repeat pr-9', className)} {...props}>
+    <select className={cn(control, 'h-11 appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27none%27%20stroke%3D%27%235B6475%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27m4%206%204%204%204-4%27/%3E%3C/svg%3E")] bg-[right_0.6rem_center] bg-no-repeat pr-9', className)} {...props}>
       {children}
     </select>
   );
@@ -53,7 +53,7 @@ export function Checkbox({ checked, onCheckedChange, label, description }: { che
         id={id}
         checked={checked}
         onCheckedChange={(v) => onCheckedChange(v === true)}
-        className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-[5px] border border-line-strong bg-surface data-[state=checked]:border-peacock data-[state=checked]:bg-peacock"
+        className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-[5px] border border-line-strong bg-surface data-[state=checked]:border-leaf data-[state=checked]:bg-leaf"
       >
         <RCheckbox.Indicator>
           <Check className="size-3.5 text-white" strokeWidth={3} />
@@ -80,7 +80,7 @@ export function Switch({ checked, onCheckedChange, label, description, disabled 
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}
-        className="relative h-6 w-10 shrink-0 rounded-full bg-line-strong transition-colors data-[state=checked]:bg-peacock disabled:opacity-50"
+        className="relative h-6 w-10 shrink-0 rounded-full bg-line-strong transition-colors data-[state=checked]:bg-leaf disabled:opacity-50"
       >
         <RSwitch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[18px]" />
       </RSwitch.Root>
@@ -103,8 +103,8 @@ export function ChipGroup<T extends string>({ options, value, onChange, label }:
               aria-pressed={on}
               onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
               className={cn(
-                'h-8 rounded-full border px-3 text-sm transition-colors',
-                on ? 'border-peacock bg-peacock-wash text-peacock-deep' : 'border-line-strong bg-surface text-ink-soft hover:border-ink/30',
+                'h-10 rounded-full border px-4 text-[15px] transition-colors sm:h-9 sm:text-sm',
+                on ? 'border-leaf bg-leaf font-medium text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-ink/30',
               )}
             >
               {o.label}

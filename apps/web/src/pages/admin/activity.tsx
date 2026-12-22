@@ -13,8 +13,8 @@ const TABS = [
   { key: 'notifications', label: 'Alert delivery' },
 ];
 
-const STATUS_TONE: Record<string, 'ok' | 'marigold' | 'danger' | 'neutral' | 'peacock'> = {
-  linked: 'ok', succeeded: 'ok', sent: 'ok', needs_review: 'marigold', partial: 'marigold', pending: 'peacock', processing: 'peacock', running: 'peacock', failed: 'danger', not_relevant: 'neutral', cancelled: 'neutral', skipped: 'neutral',
+const STATUS_TONE: Record<string, 'ok' | 'marigold' | 'danger' | 'neutral' | 'leaf'> = {
+  linked: 'ok', succeeded: 'ok', sent: 'ok', needs_review: 'marigold', partial: 'marigold', pending: 'leaf', processing: 'leaf', running: 'leaf', failed: 'danger', not_relevant: 'neutral', cancelled: 'neutral', skipped: 'neutral',
 };
 
 function Announcements() {
@@ -29,7 +29,7 @@ function Announcements() {
         <tr key={a.id}>
           <Td>
             <p className="line-clamp-1 font-medium">{a.title ?? a.url ?? a.text ?? 'Poster'}</p>
-            {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="line-clamp-1 text-sm text-peacock hover:underline">{a.url}</a> : null}
+            {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="line-clamp-1 text-sm text-leaf hover:underline">{a.url}</a> : null}
           </Td>
           <Td className="text-sm">
             {PLATFORM_LABELS[a.platform] ?? a.platform}
@@ -38,7 +38,7 @@ function Announcements() {
           <Td>
             <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{a.status.replace('_', ' ')}</Badge>
             {a.statusDetail ? <p className="mt-1 max-w-sm text-sm text-muted">{a.statusDetail}</p> : null}
-            {a.competitionId ? <Link to={`/admin/opportunities/${a.competitionId}`} className="text-sm text-peacock hover:underline">Open listing</Link> : null}
+            {a.competitionId ? <Link to={`/admin/opportunities/${a.competitionId}`} className="text-sm text-leaf hover:underline">Open listing</Link> : null}
           </Td>
           <Td className="whitespace-nowrap text-sm text-muted">{relativeTime(a.discoveredAt)}</Td>
           <Td>

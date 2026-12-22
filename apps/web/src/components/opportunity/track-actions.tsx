@@ -6,11 +6,11 @@ import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Select } from '../ui/form';
 
-export function SaveButton({ id, saved, size = 'sm' }: { id: string; saved: boolean; size?: 'sm' | 'icon' }) {
+export function SaveButton({ id, saved, size = 'sm', className }: { id: string; saved: boolean; size?: 'sm' | 'lg' | 'icon'; className?: string }) {
   const m = useTracking(id);
   return (
     <Button
-      variant={saved ? 'secondary' : 'ghost'}
+      variant={size === 'lg' ? 'secondary' : 'ghost'}
       size={size}
       aria-pressed={saved}
       aria-label={saved ? 'Remove from saved' : 'Save'}
@@ -19,10 +19,10 @@ export function SaveButton({ id, saved, size = 'sm' }: { id: string; saved: bool
         e.preventDefault();
         m.mutate({ saved: !saved }, { onSuccess: () => toast.success(saved ? 'Removed from saved' : 'Saved — we’ll remind you before the deadline') });
       }}
-      className={cn(saved && 'text-marigold-ink')}
+      className={cn(saved && size !== 'lg' && 'text-marigold-ink', className)}
     >
-      <Star className={cn(saved && 'fill-marigold text-marigold')} aria-hidden />
-      {size === 'sm' ? (saved ? 'Saved' : 'Save') : null}
+      <Star className={cn('!size-5', saved && 'fill-marigold text-marigold')} aria-hidden />
+      {size !== 'icon' ? (saved ? 'Saved' : 'Save') : null}
     </Button>
   );
 }
@@ -34,7 +34,7 @@ export function StatusSelect({ id, status, className }: { id: string; status: Pa
       aria-label="My status"
       value={status}
       disabled={m.isPending}
-      className={cn('h-9 w-auto min-w-44 text-sm', className)}
+      className={cn('h-10 w-auto min-w-44', className)}
       onChange={(e) => {
         const next = e.target.value as ParticipationStatus;
         m.mutate({ status: next }, { onSuccess: () => toast.success(`Marked as ${PARTICIPATION_STATUS_LABELS[next].toLowerCase()}`) });
@@ -42,7 +42,7 @@ export function StatusSelect({ id, status, className }: { id: string; status: Pa
     >
       {PARTICIPATION_STATUSES.map((s) => (
         <option key={s} value={s}>
-          {PARTICIPATION_STATUS_LABELS[s]}
+          {s === 'none' ? 'Not entered yet' : PARTICIPATION_STATUS_LABELS[s]}
         </option>
       ))}
     </Select>

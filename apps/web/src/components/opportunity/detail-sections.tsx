@@ -11,8 +11,8 @@ import { Field, Input, Select, Textarea } from '../ui/form';
 
 export function Section({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('border-t border-line pt-6', className)} aria-label={title}>
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+    <section className={cn('min-w-0 border-t-[3px] border-leaf pt-5', className)} aria-label={title}>
+      <h2 className="display mb-4 text-[22px] sm:text-[24px]">{title}</h2>
       {children}
     </section>
   );
@@ -23,7 +23,7 @@ const NOT_STATED = <span className="text-faint">Not stated</span>;
 function ProvenanceMark({ p }: { p?: FieldProvenance }) {
   if (!p) return null;
   const map = {
-    stated: { label: 'Read from the announcement', cls: 'bg-peacock' },
+    stated: { label: 'Read from the announcement', cls: 'bg-leaf' },
     inferred: { label: 'Interpreted by AI — double-check', cls: 'bg-marigold' },
     user_corrected: { label: 'Corrected by a user', cls: 'bg-ok' },
     admin_verified: { label: 'Verified by an admin', cls: 'bg-ok' },
@@ -34,11 +34,11 @@ function ProvenanceMark({ p }: { p?: FieldProvenance }) {
 
 export function FactList({ rows, provenance }: { rows: [string, ReactNode, string?][]; provenance: Record<string, FieldProvenance> }) {
   return (
-    <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[minmax(140px,max-content)_1fr]">
+    <dl className="divide-y divide-line">
       {rows.map(([label, value, key]) => (
-        <div key={label} className="contents">
+        <div key={label} className="grid grid-cols-[minmax(104px,36%)_1fr] gap-4 py-2.5 first:pt-0">
           <dt className="text-[15px] text-muted">{label}</dt>
-          <dd className="text-[15px]">
+          <dd className="min-w-0 break-words text-[15px]">
             {value ?? NOT_STATED}
             {key ? <ProvenanceMark p={provenance[key]} /> : null}
           </dd>
@@ -104,12 +104,12 @@ export function Contacts({ o }: { o: OpportunityDetail }) {
   return (
     <div className="flex flex-col gap-1.5">
       {phones.map((p) => (
-        <a key={p} href={`tel:+91${p}`} className="inline-flex items-center gap-2 text-peacock hover:underline">
+        <a key={p} href={`tel:+91${p}`} className="inline-flex items-center gap-2 text-leaf hover:underline">
           <Phone className="size-4" aria-hidden /> {p.replace(/(\d{5})(\d{5})/, '$1 $2')}
         </a>
       ))}
       {emails.map((e) => (
-        <a key={e} href={`mailto:${e}`} className="inline-flex items-center gap-2 break-all text-peacock hover:underline">
+        <a key={e} href={`mailto:${e}`} className="inline-flex items-center gap-2 break-all text-leaf hover:underline">
           <Mail className="size-4 shrink-0" aria-hidden /> {e}
         </a>
       ))}
@@ -130,12 +130,12 @@ export function SourcesList({ o }: { o: OpportunityDetail }) {
           </div>
           <div className="flex shrink-0 gap-3 text-sm">
             {s.posterUrl ? (
-              <a href={s.posterUrl} target="_blank" rel="noreferrer" className="text-peacock hover:underline">
+              <a href={s.posterUrl} target="_blank" rel="noreferrer" className="text-leaf hover:underline">
                 Poster
               </a>
             ) : null}
             {s.url ? (
-              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-peacock hover:underline">
+              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-leaf hover:underline">
                 Open
               </a>
             ) : null}
@@ -155,7 +155,7 @@ export function ExtractionInfo({ o }: { o: OpportunityDetail }) {
         Dots next to facts show where they came from:
       </p>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-peacock" /> read from the announcement</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-leaf" /> read from the announcement</span>
         <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-marigold" /> interpreted, double-check</span>
         <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-ok" /> corrected or verified by a person</span>
       </div>
@@ -265,7 +265,7 @@ export function NotesPanel({ o }: { o: OpportunityDetail }) {
           <ul className="flex flex-col gap-1 text-sm text-muted">
             {o.trackingDetail.history.map((h, i) => (
               <li key={i}>
-                <Badge tone="peacock">{h.status.replace('_', ' ')}</Badge> {new Date(h.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                <Badge tone="leaf">{h.status.replace('_', ' ')}</Badge> {new Date(h.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
               </li>
             ))}
           </ul>

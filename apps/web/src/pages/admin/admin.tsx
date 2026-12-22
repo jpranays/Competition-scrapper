@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { PageHeader } from '../../components/layout/app-shell';
 import { EmptyState } from '../../components/ui/feedback';
 import { useSession } from '../../lib/auth';
@@ -24,17 +25,23 @@ const TABS = [
 
 export default function AdminPage() {
   const { data } = useSession();
+  const { pathname } = useLocation();
+  const tabs = useRef<HTMLElement>(null);
+  // Keep the open section visible in the swipeable tab row.
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
   if (data?.user?.role !== 'admin') return <EmptyState title="Admins only">You don’t have access to this area.</EmptyState>;
   return (
     <div>
       <PageHeader title="Admin" description="Keep discovery healthy and the listings accurate." />
-      <nav aria-label="Admin sections" className="-mx-1 mb-6 flex gap-1 overflow-x-auto border-b border-line px-1">
+      <nav ref={tabs} aria-label="Admin sections" className="rail relative -mx-4 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {TABS.map((t) => (
           <NavLink
             key={t.to}
             to={t.to === '' ? '/admin' : `/admin/${t.to}`}
             end={t.end}
-            className={({ isActive }) => cn('-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[15px]', isActive ? 'border-peacock font-semibold text-ink' : 'border-transparent text-muted hover:text-ink')}
+            className={({ isActive }) => cn('grid h-10 shrink-0 place-items-center whitespace-nowrap rounded-full px-4 text-[15px] font-medium', isActive ? 'bg-leaf font-semibold text-white' : 'bg-leaf-wash text-ink-soft hover:text-ink')}
           >
             {t.label}
           </NavLink>

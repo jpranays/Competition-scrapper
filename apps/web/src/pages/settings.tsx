@@ -31,9 +31,9 @@ export function SettingsPage() {
         <Skeleton className="h-96 max-w-2xl" />
       ) : (
         <Tabs.Root value={tab} onValueChange={(v) => setSp({ tab: v }, { replace: true })}>
-          <Tabs.List aria-label="Settings sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+          <Tabs.List aria-label="Settings sections" className="rail relative -mx-4 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {TABS.map((t) => (
-              <Tabs.Trigger key={t.value} value={t.value} className="-mb-px whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-[15px] text-muted hover:text-ink data-[state=active]:border-peacock data-[state=active]:font-semibold data-[state=active]:text-ink">
+              <Tabs.Trigger key={t.value} value={t.value} className="h-10 shrink-0 whitespace-nowrap rounded-full bg-leaf-wash px-4 text-[15px] font-medium text-ink-soft hover:text-ink data-[state=active]:bg-leaf data-[state=active]:font-semibold data-[state=active]:text-white">
                 {t.label}
               </Tabs.Trigger>
             ))}

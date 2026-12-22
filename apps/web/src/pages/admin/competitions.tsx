@@ -63,7 +63,7 @@ export function CompetitionsPage() {
             {data.items.map((r) => (
               <tr key={r.id}>
                 <Td>
-                  <Link to={`/admin/opportunities/${r.id}`} className="font-medium hover:text-peacock">
+                  <Link to={`/admin/opportunities/${r.id}`} className="font-medium hover:text-leaf">
                     {r.title}
                   </Link>
                   <p className="text-sm text-muted">{[r.organizer, r.city].filter(Boolean).join(', ') || '—'}</p>

@@ -2,30 +2,42 @@
 @import '@fontsource-variable/anek-latin/wdth.css';
 @import '@fontsource-variable/anek-devanagari/wdth.css';
 
+/*
+ * Colours from Indian stage posters and truck art. Each has one job:
+ *   leaf / stage  — the app itself and things you can do
+ *   rani (pink)   — time is running out, or something is wrong
+ *   marigold      — soon, new, and the main action on the green stage
+ */
 @theme {
   --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-paper: #f7f8fa;
+  --color-paper: #f1f6f1;
   --color-surface: #ffffff;
-  --color-ink: #16213e;
-  --color-ink-soft: #2c3a5e;
-  --color-muted: #5b6475;
-  --color-faint: #8a92a3;
-  --color-line: #e2e5eb;
-  --color-line-strong: #cdd2dc;
-  --color-peacock: #0f6e73;
-  --color-peacock-deep: #0a5357;
-  --color-peacock-wash: #e3f1f1;
-  --color-marigold: #f2a900;
-  --color-marigold-wash: #fff4d6;
-  --color-marigold-ink: #7a5200;
-  --color-danger: #b42318;
-  --color-danger-wash: #fdecea;
-  --color-ok: #1f7a4d;
-  --color-ok-wash: #e6f4ec;
+  --color-ink: #10261f;
+  --color-ink-soft: #2b453b;
+  --color-muted: #51655c;
+  --color-faint: #6f8279;
+  --color-line: #d9e4db;
+  --color-line-strong: #bccbc1;
+  --color-leaf: #0b5b43;
+  --color-leaf-deep: #073d2e;
+  --color-leaf-wash: #dcefe4;
+  --color-stage: #06382b;
+  --color-stage-line: #1f5a48;
+  --color-stage-soft: #a9cdbd;
+  --color-rani: #cf0f59;
+  --color-rani-bright: #ff6fa3;
+  --color-marigold: #ffc21a;
+  --color-marigold-wash: #ffefc2;
+  --color-marigold-ink: #6e4a00;
+  --color-danger: #cf0f59;
+  --color-danger-wash: #fde3ed;
+  --color-ok: #17704a;
+  --color-ok-wash: #dcefe4;
 
-  --radius-card: 10px;
-  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-print: 5px;
 }
 
 @layer base {
@@ -43,7 +55,7 @@
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible {
-    outline: 2px solid var(--color-peacock);
+    outline: 2px solid var(--color-leaf);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -52,19 +64,112 @@
   }
 }
 
-/* Condensed, heavy numerals — the typographic voice of deadlines and counts. */
+/* One typeface, used across its whole width range the way poster printers mix wide and narrow wood type:
+   numbers are squeezed tall, names are set wide. */
 .numeral {
   font-stretch: 75%;
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.01em;
-  line-height: 1;
+  letter-spacing: -0.02em;
+  line-height: 0.86;
 }
 .display {
-  font-stretch: 88%;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.08;
+  font-stretch: 112%;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* Designed poster for contests that came without one. Type scales with the poster itself. */
+.print {
+  container-type: inline-size;
+}
+.print-title {
+  font-size: 14.5cqi;
+  font-stretch: 100%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+}
+/* Scripts with marks above the line need more room than Latin. */
+.print-title-tall {
+  font-size: 12.5cqi;
+  letter-spacing: 0;
+  line-height: 1.24;
+}
+.print-foot {
+  font-size: 6.6cqi;
+}
+@container (max-width: 90px) {
+  .print-title,
+  .print-foot {
+    display: none;
+  }
+}
+
+.rail {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Admin tables on a phone: one card per row, no sideways scrolling. */
+@media (max-width: 639px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+  }
+  .stack-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .stack-table tr {
+    padding: 14px 0;
+  }
+  .stack-table td {
+    padding: 4px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stack-table td:not(:first-child)[data-label]:not([data-label='']) {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .stack-table td:not(:first-child)[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    grid-row: 1 / span 9;
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+  .stack-table td:not(:first-child)[data-label]:not([data-label='']) > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .stack-table td:empty {
+    display: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

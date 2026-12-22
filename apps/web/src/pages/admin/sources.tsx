@@ -40,7 +40,7 @@ interface Keyword {
   lastRunAt: string | null;
 }
 
-const HEALTH_TONE: Record<string, 'ok' | 'marigold' | 'danger' | 'neutral' | 'peacock'> = { healthy: 'ok', degraded: 'marigold', failing: 'danger', not_configured: 'neutral', disabled: 'neutral', manual: 'peacock' };
+const HEALTH_TONE: Record<string, 'ok' | 'marigold' | 'danger' | 'neutral' | 'leaf'> = { healthy: 'ok', degraded: 'marigold', failing: 'danger', not_configured: 'neutral', disabled: 'neutral', manual: 'leaf' };
 const HEALTH_LABEL: Record<string, string> = { healthy: 'Healthy', degraded: 'Degraded', failing: 'Failing', not_configured: 'Needs setup', disabled: 'Disabled', manual: 'Receives forwards' };
 
 function ConfigDialog({ s, onClose }: { s: Source; onClose: () => void }) {
@@ -138,7 +138,7 @@ export function SourcesPage() {
             <Td className="whitespace-nowrap text-sm text-muted">{s.lastRunAt ? relativeTime(s.lastRunAt) : '—'}</Td>
             <Td>{s.totalCandidates}</Td>
             <Td>
-              <RSwitch.Root aria-label={`Enable ${s.name}`} checked={s.enabled} onCheckedChange={() => toggle.mutate(s)} className="relative h-6 w-10 rounded-full bg-line-strong data-[state=checked]:bg-peacock">
+              <RSwitch.Root aria-label={`Enable ${s.name}`} checked={s.enabled} onCheckedChange={() => toggle.mutate(s)} className="relative h-6 w-10 rounded-full bg-line-strong data-[state=checked]:bg-leaf">
                 <RSwitch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[18px]" />
               </RSwitch.Root>
             </Td>

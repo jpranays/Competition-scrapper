@@ -5,6 +5,7 @@ import { OPPORTUNITY_SORTS, OPPORTUNITY_VIEWS, SINGING_STYLE_LABELS, SINGING_STY
 import { PageHeader } from '../components/layout/app-shell';
 import { OpportunityCard } from '../components/opportunity/opportunity-card';
 import { Button } from '../components/ui/button';
+import { Dialog } from '../components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/feedback';
 import { Checkbox, ChipGroup, Field, Input, Select } from '../components/ui/form';
 import { useOpportunities } from '../lib/queries';
@@ -57,7 +58,7 @@ function useFilters() {
     eligibleOnly: get('eligibleOnly') === 'true',
     includeClosed: get('includeClosed') === 'true',
     page: Number(get('page') ?? 1),
-    pageSize: 18,
+    pageSize: 24,
   };
   const set = (patch: Record<string, string | string[] | number | boolean | undefined>) => {
     const next = new URLSearchParams(sp);
@@ -75,7 +76,7 @@ function useFilters() {
 
 function Filters({ query, set }: ReturnType<typeof useFilters>) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2">
       <Field label="City">
         {(id) => <Input id={id} placeholder="e.g. Pune" defaultValue={query.cities.join(', ')} onBlur={(e) => set({ cities: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />}
       </Field>
@@ -124,7 +125,7 @@ function Filters({ query, set }: ReturnType<typeof useFilters>) {
         <Checkbox checked={!!query.eligibleOnly} onCheckedChange={(v) => set({ eligibleOnly: v })} label="Hide ones I’m not eligible for" />
         <Checkbox checked={!!query.includeClosed} onCheckedChange={(v) => set({ includeClosed: v })} label="Include closed registrations" />
       </div>
-      <div className="sm:col-span-2 lg:col-span-4">
+      <div className="sm:col-span-2">
         <ChipGroup label="Singing style" options={SINGING_STYLES.filter((s) => s !== 'other').map((s) => ({ value: s, label: SINGING_STYLE_LABELS[s] }))} value={query.styles} onChange={(v) => set({ styles: v })} />
       </div>
     </div>
@@ -134,92 +135,102 @@ function Filters({ query, set }: ReturnType<typeof useFilters>) {
 export function DiscoverPage() {
   const filters = useFilters();
   const { query, set, activeCount } = filters;
-  const [open, setOpen] = useState(activeCount > 0);
+  const [open, setOpen] = useState(false);
   const { data, isLoading, isFetching, error, refetch } = useOpportunities(query);
   const pages = useMemo(() => (data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1), [data]);
 
   return (
     <div>
-      <PageHeader title="Discover" description="Every open singing opportunity we’ve found, ranked for you." />
+      <PageHeader title="Discover" description="Every open singing contest and audition we’ve found, best fit first." />
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-2.5">
           <form
-            className="relative min-w-64 flex-1"
+            className="relative min-w-0 flex-1"
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
               set({ q: (new FormData(e.currentTarget).get('q') as string) || undefined });
+              (document.activeElement as HTMLElement | null)?.blur();
             }}
           >
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
-            <Input name="q" type="search" aria-label="Search opportunities" placeholder="Search by name, organiser or city" defaultValue={query.q} className="pl-9" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-faint" aria-hidden />
+            <Input name="q" type="search" enterKeyHint="search" aria-label="Search opportunities" placeholder="Name, organiser or city" defaultValue={query.q} className="h-12 rounded-full pl-11" />
           </form>
-          <Select aria-label="Sort by" value={query.sort} onChange={(e) => set({ sort: e.target.value })} className="w-auto">
-            {OPPORTUNITY_SORTS.map((s) => (
-              <option key={s} value={s}>
-                {SORT_LABELS[s]}
-              </option>
-            ))}
-          </Select>
-          <Button variant="secondary" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="filters">
-            <SlidersHorizontal aria-hidden /> Filters{activeCount ? ` (${activeCount})` : ''}
+          <Button variant="secondary" className="h-12 px-4 sm:px-5" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={activeCount ? `Filters, ${activeCount} on` : 'Filters'}>
+            <SlidersHorizontal className="!size-5" aria-hidden /> <span className="hidden sm:inline">Filters</span>
+            {activeCount ? <span className="numeral grid size-6 place-items-center rounded-full bg-leaf text-[15px] leading-none text-white">{activeCount}</span> : null}
           </Button>
         </div>
 
-        <div role="tablist" aria-label="View" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+        <div role="tablist" aria-label="View" className="rail relative -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {VISIBLE_VIEWS.map((v) => (
             <button
               key={v}
               role="tab"
               aria-selected={query.view === v}
               onClick={() => set({ view: v, sort: v === 'closing_soon' ? 'deadline' : v === 'new' ? 'newest' : query.sort })}
-              className={cn('-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[15px]', query.view === v ? 'border-peacock font-semibold text-ink' : 'border-transparent text-muted hover:text-ink')}
+              className={cn('h-10 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] font-medium', query.view === v ? 'bg-leaf font-semibold text-white' : 'bg-leaf-wash text-ink-soft hover:text-ink')}
             >
               {VIEW_LABELS[v]}
             </button>
           ))}
         </div>
 
-        {open ? (
-          <section id="filters" aria-label="Filters" className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
-            <Filters {...filters} />
+        <Dialog open={open} onOpenChange={setOpen} title="Filters">
+          <Filters {...filters} />
+          <div className="sticky -bottom-[calc(1.25rem+env(safe-area-inset-bottom))] -mx-1 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] mt-6 flex items-center gap-3 bg-surface px-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 sm:-bottom-7 sm:-mb-7 sm:pb-7">
+            <Button className="flex-1 sm:flex-none" size="lg" onClick={() => setOpen(false)}>
+              {data ? `Show ${data.total}` : 'Show results'}
+            </Button>
             {activeCount ? (
-              <Button variant="link" className="mt-4" onClick={filters.clear}>
-                <X aria-hidden /> Clear filters
+              <Button variant="ghost" size="lg" onClick={filters.clear}>
+                <X aria-hidden /> Clear
               </Button>
             ) : null}
-          </section>
-        ) : null}
+          </div>
+        </Dialog>
 
+        <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted" aria-live="polite">
-          {data ? `${data.total} ${data.total === 1 ? 'opportunity' : 'opportunities'}${isFetching ? ' · updating' : ''}` : '\u00a0'}
+          {data ? `${data.total} ${data.total === 1 ? 'opportunity' : 'opportunities'}${isFetching ? ', updating' : ''}` : '\u00a0'}
         </p>
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <span className="hidden sm:inline">Sort by</span>
+            <Select aria-label="Sort by" value={query.sort} onChange={(e) => set({ sort: e.target.value })} className="h-10 w-auto border-transparent font-semibold [background-color:transparent] hover:border-line-strong">
+              {OPPORTUNITY_SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {SORT_LABELS[s]}
+                </option>
+              ))}
+            </Select>
+          </label>
+        </div>
 
         {error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-[420px]" />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} className="aspect-[3/4]" />
             ))}
           </div>
         ) : data && data.items.length ? (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 xl:grid-cols-4">
               {data.items.map((o) => (
                 <OpportunityCard key={o.id} o={o} />
               ))}
             </div>
             {pages > 1 ? (
-              <nav className="flex items-center justify-center gap-3 pt-4" aria-label="Pagination">
-                <Button variant="secondary" size="sm" disabled={query.page <= 1} onClick={() => set({ page: query.page - 1 })}>
+              <nav className="flex items-center justify-center gap-4 pt-6" aria-label="Pagination">
+                <Button variant="secondary" disabled={query.page <= 1} onClick={() => set({ page: query.page - 1 })}>
                   Previous
                 </Button>
                 <span className="text-sm text-muted">
                   Page {query.page} of {pages}
                 </span>
-                <Button variant="secondary" size="sm" disabled={query.page >= pages} onClick={() => set({ page: query.page + 1 })}>
+                <Button variant="secondary" disabled={query.page >= pages} onClick={() => set({ page: query.page + 1 })}>
                   Next
                 </Button>
               </nav>

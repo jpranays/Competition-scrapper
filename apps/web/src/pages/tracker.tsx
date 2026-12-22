@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { formatIsoDate, type OpportunityCard, type ParticipationStatus } from '@surtaal/shared';
 import { PageHeader } from '../components/layout/app-shell';
-import { Countdown, Poster } from '../components/opportunity/bits';
+import { modeLabel, Poster } from '../components/opportunity/bits';
+import { RowCountdown } from '../components/opportunity/opportunity-card';
 import { SaveButton, StatusSelect } from '../components/opportunity/track-actions';
 import { Button } from '../components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/feedback';
@@ -16,21 +17,21 @@ const GROUPS: { title: string; statuses: ParticipationStatus[]; hint: string }[]
 
 function TrackerRow({ o }: { o: OpportunityCard }) {
   return (
-    <li className="flex flex-wrap items-center gap-4 py-3 sm:flex-nowrap">
-      <div className="h-16 w-12 shrink-0 overflow-hidden rounded-md border border-line">
-        <Poster src={o.posterUrl} title={o.title} className="object-top [&_span]:text-[9px]" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <Link to={`/opportunities/${o.id}`} className="line-clamp-1 font-semibold hover:text-peacock">
+    <li className="grid grid-cols-[72px_1fr_66px] items-start gap-x-4 gap-y-3 py-5 sm:grid-cols-[84px_1fr_auto_auto] sm:items-center">
+      <Link to={`/opportunities/${o.id}`} tabIndex={-1} aria-hidden className="block aspect-[3/4] overflow-hidden rounded-[var(--radius-print)] bg-leaf-wash">
+        <Poster src={o.posterUrl} title={o.title} className="object-top" />
+      </Link>
+      <div className="min-w-0">
+        <Link to={`/opportunities/${o.id}`} className="line-clamp-3 text-[17px] font-semibold leading-snug decoration-2 underline-offset-4 hover:underline">
           {o.title}
         </Link>
-        <p className="text-sm text-muted">{o.finaleDate ? `Finale ${formatIsoDate(o.finaleDate)}` : (o.city ?? 'Online')}</p>
+        <p className="mt-1 text-sm text-muted">{o.finaleDate ? `Finale ${formatIsoDate(o.finaleDate)}` : modeLabel(o.mode, o.city)}</p>
       </div>
-      <div className="w-28 shrink-0">
-        <Countdown deadline={o.registrationDeadline} compact />
+      <RowCountdown deadline={o.registrationDeadline} />
+      <div className="col-span-3 flex items-center gap-2 sm:col-span-1">
+        <StatusSelect id={o.id} status={o.tracking?.status ?? 'none'} className="min-w-0 flex-1 sm:w-48 sm:flex-none" />
+        <SaveButton id={o.id} saved={!!o.tracking?.saved} size="icon" />
       </div>
-      <StatusSelect id={o.id} status={o.tracking?.status ?? 'none'} />
-      <SaveButton id={o.id} saved={!!o.tracking?.saved} size="icon" />
     </li>
   );
 }
@@ -39,7 +40,7 @@ export function TrackerPage() {
   const { data, isLoading, error, refetch } = useOpportunities({ view: 'tracking', sort: 'deadline', includeClosed: true, pageSize: 60 });
   return (
     <div>
-      <PageHeader title="My tracker" description="Everything you’ve saved or entered, from first look to results." />
+      <PageHeader title="Tracker" description="Everything you’ve saved or entered, from first look to results." />
       {error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
@@ -56,19 +57,19 @@ export function TrackerPage() {
           Save an opportunity or mark it as interested to track it here and get reminders before registration closes.
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-10">
           {GROUPS.map((g) => {
             const items = data.items.filter((o) => g.statuses.includes(o.tracking?.status ?? 'none'));
             if (!items.length) return null;
             return (
-              <section key={g.title} className="rounded-[var(--radius-card)] border border-line bg-surface px-5 pt-4">
+              <section key={g.title} aria-label={g.title}>
                 <div className="flex items-baseline justify-between gap-4">
-                  <h2 className="text-lg font-semibold">
-                    {g.title} <span className="numeral ml-1 text-xl text-faint">{items.length}</span>
+                  <h2 className="display text-[24px] sm:text-[30px]">
+                    {g.title} <span className="numeral ml-1 text-rani">{items.length}</span>
                   </h2>
                   {g.hint ? <p className="hidden text-sm text-muted sm:block">{g.hint}</p> : null}
                 </div>
-                <ul className="divide-y divide-line">
+                <ul className="mt-3 divide-y divide-line border-y border-line">
                   {items.map((o) => (
                     <TrackerRow key={o.id} o={o} />
                   ))}

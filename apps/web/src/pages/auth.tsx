@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { Logo } from '../components/layout/app-shell';
+import { Mark } from '../components/layout/app-shell';
 import { Button } from '../components/ui/button';
 import { Field, Input } from '../components/ui/form';
 import { useLogin, useRegister, useSession } from '../lib/auth';
@@ -27,27 +27,27 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   };
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1fr_minmax(0,560px)]">
-      <section className="relative hidden overflow-hidden bg-ink px-14 py-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <span className="display text-[22px]">{config?.brandName ?? 'SurTaal'}</span>
-        <div className="max-w-md">
-          <p className="display text-[44px] leading-[1.05]">Find singing opportunities without searching for them.</p>
-          <p className="mt-5 text-lg text-white/75">
-            Competitions and auditions from posters, websites and channels across India, read for you, with deadlines you won’t miss.
+    <div className="grid min-h-dvh content-start lg:content-stretch lg:grid-cols-[1fr_minmax(0,560px)]">
+      <section className="relative overflow-hidden bg-stage px-6 pb-9 pt-7 text-white lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-12">
+        <p className="flex items-center gap-3">
+          <Mark className="size-10 rounded-[11px] ring-1 ring-stage-line" />
+          <span className="display text-[24px]">{config?.brandName ?? 'SurTaal'}</span>
+        </p>
+        <div className="relative z-10 mt-7 max-w-[620px] lg:mt-0">
+          <p className="display text-[38px] sm:text-[52px] lg:text-[76px]">
+            Sing.
+            <br />
+            We’ll find the stage.
           </p>
+          <p className="mt-4 max-w-md text-[16px] text-stage-soft lg:mt-6 lg:text-[19px]">Contests and auditions from across India, read off their posters, with a nudge before each one closes.</p>
         </div>
-        <svg viewBox="0 0 600 120" className="w-full text-marigold" aria-hidden>
-          <path d="M0 80c50-60 100-60 150 0s100 60 150 0 100-60 150 0 100 60 150 0" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-          {Array.from({ length: 16 }, (_, i) => (
-            <rect key={i} x={i * 38 + 4} y={108} width={i % 4 === 0 ? 22 : 10} height={i % 4 === 0 ? 8 : 4} rx={2} fill={i % 4 === 0 ? '#fff' : 'rgba(255,255,255,0.35)'} />
-          ))}
+        <svg viewBox="0 0 640 150" className="mt-8 hidden w-full lg:block" aria-hidden fill="none" strokeLinecap="round">
+          <path d="M-10 96C50 20 110 20 170 96s120 76 180 0 120-76 180 0 120 76 180 0" stroke="#FFC21A" strokeWidth="20" />
+          <path d="M-10 134C50 58 110 58 170 134s120 76 180 0 120-76 180 0 120 76 180 0" stroke="#FF6FA3" strokeWidth="6" />
         </svg>
       </section>
 
-      <section className="flex flex-col justify-center px-6 py-12 sm:px-12">
-        <div className="mb-10 lg:hidden">
-          <Logo name={config?.brandName ?? 'SurTaal'} />
-        </div>
+      <section className="flex flex-col px-6 py-9 sm:px-12 lg:justify-center lg:py-12">
         <h1 className="display text-[34px]">{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
         <p className="mt-2 text-muted">
           {closed ? (
@@ -55,14 +55,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           ) : mode === 'login' ? (
             <>
               New here?{' '}
-              <Link to="/register" className="text-peacock hover:underline">
+              <Link to="/register" className="text-leaf hover:underline">
                 Create an account
               </Link>
             </>
           ) : (
             <>
               Already have an account?{' '}
-              <Link to="/login" className="text-peacock hover:underline">
+              <Link to="/login" className="text-leaf hover:underline">
                 Sign in
               </Link>
             </>
@@ -70,11 +70,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </p>
 
         {closed && mode === 'register' ? (
-          <Link to="/login" className="mt-6 text-peacock hover:underline">
+          <Link to="/login" className="mt-6 text-leaf hover:underline">
             Go to sign in
           </Link>
         ) : (
-        <form onSubmit={submit} className="mt-8 flex max-w-sm flex-col gap-5" noValidate>
+        <form onSubmit={submit} className="mt-7 flex w-full max-w-md flex-col gap-5" noValidate>
           {mode === 'register' ? (
             <Field label="Your name">
               {(id) => <Input id={id} autoComplete="name" required value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />}

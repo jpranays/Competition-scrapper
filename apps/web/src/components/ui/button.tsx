@@ -5,21 +5,23 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        primary: 'bg-peacock text-white hover:bg-peacock-deep',
+        primary: 'bg-leaf text-white hover:bg-leaf-deep',
         secondary: 'bg-surface text-ink border border-line-strong hover:bg-paper',
         ghost: 'text-ink-soft hover:bg-ink/5',
+        stage: 'bg-marigold text-ink hover:bg-white',
+        'stage-quiet': 'border border-stage-soft/50 text-white hover:bg-white/10',
         danger: 'bg-danger text-white hover:bg-danger/90',
-        link: 'text-peacock underline-offset-4 hover:underline',
+        link: 'text-leaf underline-offset-4 hover:underline',
       },
       size: {
-        sm: 'h-8 px-3 text-sm',
-        md: 'h-10 px-4 text-[15px]',
-        lg: 'h-12 px-5 text-base',
-        icon: 'size-9',
+        sm: 'h-9 px-3.5 text-sm',
+        md: 'h-11 px-5 text-[15px]',
+        lg: 'h-13 px-6 text-[17px]',
+        icon: 'size-10',
       },
     },
     compoundVariants: [{ variant: 'link', className: 'h-auto px-0' }],
