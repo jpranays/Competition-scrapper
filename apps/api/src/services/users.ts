@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { AccountInput, NotificationPreferencesInput, PreferencesInput, ProfileInput, RegisterInput } from '@surtaal/shared';
 import type { AppContext } from '../context';
+import type { DbOrTx } from '../db/client';
 import { notificationPreferences, userPreferences, userProfiles, users } from '../db/schema';
 import { hashPassword, verifyPassword } from './auth/password';
 import { destroyUserSessions } from './auth/sessions';
@@ -9,15 +10,34 @@ import { recomputeMatches } from './match-store';
 
 export class ConflictError extends Error {}
 
+export class SignUpClosedError extends Error {}
+
+type Role = 'user' | 'admin';
+
+/** Locked accounts do not count, so an admin can lock one to make room for a replacement. */
+async function hasRoomFor(db: DbOrTx, env: AppContext['env'], role: Role): Promise<boolean> {
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(and(eq(users.role, role), isNull(users.disabledAt)));
+  return row!.n < (role === 'admin' ? env.MAX_ADMIN_ACCOUNTS : env.MAX_USER_ACCOUNTS);
+}
+
+/** Whether the public sign-up form should be offered. */
+export const signUpOpen = (ctx: AppContext) => hasRoomFor(ctx.db, ctx.env, 'user');
+
 export async function registerUser(ctx: AppContext, input: RegisterInput) {
+  const admins = (ctx.env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const role: Role = admins.includes(input.email) ? 'admin' : 'user';
+  const closed = () => new SignUpClosedError('Sign-up is closed: this site already has all its accounts');
+  if (!(await hasRoomFor(ctx.db, ctx.env, role))) throw closed();
   const existing = await ctx.db.query.users.findFirst({ where: eq(users.email, input.email), columns: { id: true } });
   if (existing) throw new ConflictError('An account with this email already exists');
-  const admins = (ctx.env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
   const passwordHash = await hashPassword(input.password);
   const user = await ctx.db.transaction(async (tx) => {
+    // One sign-up at a time, so two simultaneous requests cannot both take the last place.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('surtaal:sign-up'))`);
+    if (!(await hasRoomFor(tx, ctx.env, role))) throw closed();
     const [u] = await tx
       .insert(users)
-      .values({ email: input.email, passwordHash, displayName: input.displayName, role: admins.includes(input.email) ? 'admin' : 'user' })
+      .values({ email: input.email, passwordHash, displayName: input.displayName, role })
       .returning();
     await tx.insert(userProfiles).values({ userId: u!.id });
     await tx.insert(userPreferences).values({ userId: u!.id, allIndia: true });

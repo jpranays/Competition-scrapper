@@ -13,6 +13,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const register = useRegister();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '', displayName: '' });
+  const closed = config?.signUpOpen === false;
   const m = mode === 'login' ? login : register;
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
@@ -49,7 +50,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </div>
         <h1 className="display text-[34px]">{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
         <p className="mt-2 text-muted">
-          {mode === 'login' ? (
+          {closed ? (
+            mode === 'login' ? 'For existing accounts only.' : 'Sign-up is closed. This site already has all its accounts.'
+          ) : mode === 'login' ? (
             <>
               New here?{' '}
               <Link to="/register" className="text-peacock hover:underline">
@@ -66,6 +69,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           )}
         </p>
 
+        {closed && mode === 'register' ? (
+          <Link to="/login" className="mt-6 text-peacock hover:underline">
+            Go to sign in
+          </Link>
+        ) : (
         <form onSubmit={submit} className="mt-8 flex max-w-sm flex-col gap-5" noValidate>
           {mode === 'register' ? (
             <Field label="Your name">
@@ -98,6 +106,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {mode === 'login' ? 'Sign in' : 'Create account'}
           </Button>
         </form>
+        )}
       </section>
     </div>
   );

@@ -27,6 +27,9 @@ const envSchema = z.object({
   COOKIE_SECURE: bool(false),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   ADMIN_EMAILS: optionalString,
+  /** How many active accounts may exist. Sign-up closes once these are reached. */
+  MAX_USER_ACCOUNTS: z.coerce.number().int().min(0).default(1),
+  MAX_ADMIN_ACCOUNTS: z.coerce.number().int().min(0).default(1),
   BRAND_NAME: z.string().default('SurTaal'),
 
   RUN_WORKER_IN_PROCESS: bool(true),

@@ -79,6 +79,8 @@ export async function createTestEnv(opts: { withAi?: boolean; seed?: boolean; en
     APP_URL: ORIGIN,
     LOG_LEVEL: 'silent',
     ADMIN_EMAILS: 'admin@example.com',
+    MAX_USER_ACCOUNTS: '100',
+    MAX_ADMIN_ACCOUNTS: '100',
     ALLOW_PRIVATE_FETCH: 'true',
     TELEGRAM_BOT_USERNAME: 'surtaal_test_bot',
     ...opts.envOverrides,

@@ -7,7 +7,7 @@ import { resolveSession, SESSION_COOKIE } from '../services/auth/sessions';
 import { BadRequestError } from '../services/admin';
 import { UnsupportedMediaError } from '../services/assets';
 import { NotFoundError } from '../services/tracking';
-import { ConflictError } from '../services/users';
+import { ConflictError, SignUpClosedError } from '../services/users';
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -76,6 +76,7 @@ export function errorHandler(ctx: AppContext) {
     }
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, details: err.details });
     if (err instanceof NotFoundError) return res.status(404).json({ error: err.message });
+    if (err instanceof SignUpClosedError) return res.status(403).json({ error: err.message });
     if (err instanceof ConflictError) return res.status(409).json({ error: err.message });
     if (err instanceof BadRequestError || err instanceof UnsupportedMediaError) return res.status(400).json({ error: err.message });
     const e = err as { type?: string; status?: number; code?: string };

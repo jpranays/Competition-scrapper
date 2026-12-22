@@ -13,6 +13,7 @@ import { meRoutes } from './http/routes/me';
 import { opportunityRoutes } from './http/routes/opportunities';
 import { submissionRoutes } from './http/routes/submissions';
 import { getSettings } from './services/settings';
+import { signUpOpen } from './services/users';
 
 export function createApp(ctx: AppContext, opts: { telegramWebhook?: express.RequestHandler } = {}): Express {
   const app = express();
@@ -59,6 +60,7 @@ export function createApp(ctx: AppContext, opts: { telegramWebhook?: express.Req
       brandTagline: settings.brandTagline,
       integrations: ctx.integrations,
       telegramBotUsername: ctx.env.TELEGRAM_BOT_USERNAME ?? null,
+      signUpOpen: await signUpOpen(ctx),
     });
   });
 
